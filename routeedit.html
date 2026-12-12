@@ -1,0 +1,2772 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weimar Routenplaner</title>
+<style>
+:root{color-scheme:light;--surface:#fffdf7;--panel:#f8f6ee;--ink:#172b2d;--muted:#4e6260;--line:#d5ded2;--accent:#155d4b;--active:#d9ecdf;--danger:#9a3433}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--panel);font:15px/1.45 system-ui,sans-serif}
+button,input,select{font:inherit}
+button,select,input[type=text]{min-height:42px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--surface);padding:8px 11px}
+button{cursor:pointer;font-weight:600;white-space:normal}
+button:hover:not(:disabled),summary:hover{background:#e5eee4}
+button:disabled{opacity:.52;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:white}
+button.primary:hover:not(:disabled){background:#0d4839}
+button.on,.s-item.sel{background:var(--active);border-color:var(--accent);color:#103b30}
+button.danger{color:var(--danger)}
+:focus-visible{outline:3px solid #197b69;outline-offset:2px}
+.hide-file{display:none}
+.app-header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 22px;background:var(--surface);border-bottom:1px solid var(--line)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(20px,3vw,26px);font-weight:730;letter-spacing:-.04em}
+h2{font-size:15px;font-weight:730}
+.app-header .row{justify-content:flex-end}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.workspace{display:grid;grid-template-columns:clamp(320px, 30vw, 388px) minmax(0,1fr);height:calc(100dvh - 70px);min-height:490px}
+.sidebar{overflow:auto;display:flex;flex-direction:column;gap:14px;padding:16px 18px;scrollbar-gutter:stable;background:var(--panel);border-right:1px solid var(--line)}
+.group{display:grid;gap:8px;padding-bottom:13px;border-bottom:1px solid var(--line)}
+.label{display:block;color:var(--muted);font-size:13px;font-weight:600}
+[hidden]{display:none!important}
+label.field{display:grid;gap:4px;min-width:0}
+.field input,.field select{width:100%;min-width:0}
+.condensed{font-size:13px}
+.hint,.secondary{color:var(--muted);font-size:13px}
+.spread{justify-content:space-between}
+details{border:1px solid var(--line);border-radius:9px}
+summary{cursor:pointer;padding:9px 11px;font-size:14px;font-weight:650;border-radius:8px}
+.details-body{display:grid;gap:9px;padding:4px 11px 11px}
+.check{display:flex;align-items:center;gap:8px;min-height:28px}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent)}
+#vehicleList{display:grid;gap:6px;max-height:47vh;overflow:auto;padding-right:3px}
+#vehicleList button{text-align:left}
+#stopList{display:grid;gap:4px;max-height:30vh;min-height:45px;overflow:auto;padding-right:3px;scrollbar-gutter:stable}
+.s-item{display:flex;align-items:center;gap:9px;text-align:left;width:100%;min-width:0;font-weight:560}
+.s-nm{flex:1;min-width:0;overflow-wrap:anywhere}
+.s-idx{flex:0 0 25px;height:25px;border-radius:50%;display:grid;place-items:center;color:#14282a;font-size:12px;font-weight:800}
+.s-wp{color:var(--muted);font-size:12px;white-space:nowrap}
+#selEditor{display:none;flex-direction:column;gap:9px}
+#waypointList{display:grid;gap:4px;max-height:160px;overflow:auto}
+.waypoint-row{display:flex;align-items:center;gap:5px}
+.waypoint-row button:first-child{flex:1;text-align:left}
+.map-column{min-height:0;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#19262d}
+.map-tools{display:grid;gap:7px;padding:9px 13px;background:var(--surface);border-bottom:1px solid var(--line)}
+#mapHint{min-height:1.45em}
+.map-stage{position:relative;min-height:0;min-width:0;overflow:hidden}
+canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+canvas.grabbing{cursor:grabbing}
+canvas.crosshair{cursor:crosshair}
+.map-overlay{position:absolute;right:13px;top:13px;display:grid;gap:5px}
+.map-overlay button{min-width:44px;background:var(--surface);box-shadow:0 2px 6px #0003}
+.map-overlay .map-icon{font-size:19px;padding:3px 8px}
+.attribution{position:absolute;bottom:0;right:0;font-size:11px;color:#213638;background:#fffdf7;padding:3px 6px;border-radius:6px 0 0 0}
+#st{padding:9px 13px;font-size:13px;color:var(--ink);background:var(--surface);border-top:1px solid var(--line);min-height:38px;overflow-wrap:anywhere}
+#tooltip{position:fixed;pointer-events:none;z-index:5;display:none;background:#fffdf7;color:var(--ink);padding:6px 9px;border-radius:6px;max-width:235px;white-space:pre-line;font-size:12px;box-shadow:0 2px 10px #0003}
+@media (max-width:740px){
+.app-header{padding:9px 12px;align-items:flex-start}
+.app-header button{min-height:38px;padding:5px 8px;font-size:13px}
+.workspace{height:auto;min-height:0;display:flex;flex-direction:column}
+.map-column{order:-1;min-height:360px;height:55dvh}
+.sidebar{overflow:visible;padding:13px 12px;border-right:0}
+#stopList{max-height:250px}
+.map-tools button{font-size:13px;padding:6px 8px}
+}
+</style>
+</head>
+<body>
+<header class="app-header">
+  <h1>Weimar Routenplaner</h1>
+  <div class="row">
+    <button id="bOsmFile" type="button">Overpass-Karte laden</button>
+    <button id="bImport" type="button">Route öffnen</button>
+    <input id="fImp" class="hide-file" type="file" accept=".json,application/json">
+    <button id="bExport" class="primary" type="button">Route exportieren</button>
+  </div>
+</header>
+<main class="workspace">
+  <aside class="sidebar" aria-label="Routen und Haltestellen">
+    <section class="group" aria-labelledby="routeTitle">
+      <div class="row spread"><h2 id="routeTitle">Fahrzeuge</h2><button id="bOverview" aria-pressed="true">Allgemein</button></div>
+      <div id="vehicleList" aria-label="Fahrzeugstartpunkte"></div>
+      <p id="vehicleRouteName" class="secondary"></p>
+      <details id="routeOptions" hidden>
+        <summary>Route verwalten</summary>
+        <div class="details-body">
+          <label class="field"><span class="label">Name</span><input id="inRouteName" type="text"></label>
+          <label class="check"><input id="cLoop" type="checkbox" checked> Rundkurs im Editor</label>
+          <div class="row"><button id="bRevRoute">Richtung umkehren</button><button id="bDelRoute" class="danger">Route löschen</button></div>
+          <div class="row"><button id="bExportAll">Alle Routen sichern</button><button id="bCopy">JSON kopieren</button><button id="bResetPresets">Vorlagen zurücksetzen</button></div>
+        </div>
+      </details>
+    </section>
+    <section class="group" id="stopSection" aria-labelledby="stopTitle" hidden>
+      <div class="row spread"><h2 id="stopTitle">Haltestellen</h2><span id="routeStats" class="secondary"></span></div>
+      <div id="stopList"></div>
+      <span id="wpTotal" class="secondary"></span>
+      <details>
+        <summary>Ort suchen und hinzufügen</summary>
+        <div class="details-body">
+          <label class="field"><span class="label" id="dbCount">Ortsverzeichnis</span><input id="inDbFilter" type="text" placeholder="z. B. Goetheplatz"></label>
+          <label class="field"><span class="label">Ort</span><select id="selDbStop"></select></label>
+          <label class="field"><span class="label">Eigener Name (optional)</span><input id="inNewCustomName" type="text"></label>
+          <label class="field"><span class="label">Richtungszusatz (optional)</span><select id="selDirSuffix"><option value="">Ohne</option><option>(N)</option><option>(S)</option><option>(E)</option><option>(W)</option><option>(NE)</option><option>(NW)</option><option>(SE)</option><option>(SW)</option></select></label>
+          <button id="bPlaceDbStop">Ort hinzufügen</button>
+        </div>
+      </details>
+    </section>
+    <section class="group" id="selBox" aria-labelledby="selTitle" hidden>
+      <h2 id="selTitle">Haltestelle bearbeiten</h2>
+      <p id="selEmptyHint" class="hint">Wähle eine Haltestelle in der Liste oder auf der Karte.</p>
+      <div id="selEditor">
+        <label class="field"><span class="label">Name</span><input id="inStopName" type="text"></label>
+        <div class="row"><button id="bMoveUp">Nach oben</button><button id="bMoveDown">Nach unten</button><button id="bDelStop" class="danger">Stopp löschen</button></div>
+        <details>
+          <summary>Wegpunkte zum nächsten Stopp</summary>
+          <div class="details-body">
+            <div id="waypointList"></div>
+            <button id="bClearWp">Alle Wegpunkte dieses Abschnitts löschen</button>
+          </div>
+        </details>
+        <details>
+          <summary>Position und Fahrtrichtung</summary>
+          <div class="details-body">
+            <p id="selCoords" class="hint"></p>
+            <label class="field"><span class="label">Name aus Ortsverzeichnis</span><select id="selStopDbAssign"></select></label>
+            <label class="field"><span class="label">Straßenhinweis</span><input id="inStopStreet" type="text"></label>
+            <label class="field"><span class="label">Stopp-ID</span><input id="inStopId" type="text"></label>
+            <div class="row"><button id="bAutoDir">Richtung ableiten</button><button id="bSnapOsmStop">Zur OSM-Haltestelle</button><button id="bSnapCarStand">Zum Kutschenstand</button></div>
+          </div>
+        </details>
+      </div>
+    </section>
+    <details>
+      <summary>Kartendaten und Ebenen</summary>
+      <div class="details-body">
+        <label class="check"><input id="cSnap" type="checkbox"> An Straße ausrichten (bis 18 m)</label>
+        <label class="check"><input id="cOsmStops" type="checkbox"> OSM-Haltestellen anzeigen</label>
+        <label class="check"><input id="cMapTiles" type="checkbox"> Hintergrundkarte aus dem Internet</label>
+        <label class="field"><span class="label">Gebiet für Online-Abfrage</span><select id="selOsmArea"><option value="zentrum">Zentrum</option><option value="belvedere">Zentrum und Belvedere</option><option value="view">Aktueller Kartenausschnitt</option></select></label>
+        <button id="bOsm">OSM online aktualisieren</button>
+        <input id="fOsm" class="hide-file" type="file" accept=".json,application/json">
+        <div class="row"><button id="bGp">Goetheplatz</button><button id="bBelv">Belvedere</button></div>
+      </div>
+    </details>
+  </aside>
+  <section class="map-column" aria-label="Karte und Kartenwerkzeuge">
+    <div class="map-tools">
+      <div class="row" role="group" aria-label="Kartenwerkzeug">
+        <button id="mSelect" class="on" aria-pressed="true">Auswählen</button>
+        <button id="mAddStop" aria-pressed="false" disabled>+ Stopp</button>
+        <button id="mAddWp" aria-pressed="false">+ Wegpunkt</button>
+        <button id="bUndo" disabled aria-label="Rückgängig">↶</button>
+        <button id="bRedo" disabled aria-label="Wiederholen">↷</button>
+      </div>
+      <label class="field" id="legField" hidden><span class="label">Abschnitt für Wegpunkte</span><select id="legPicker"></select></label>
+      <p id="mapHint" class="hint"></p>
+    </div>
+    <div class="map-stage">
+      <canvas id="c" aria-label="Routenkarte von Weimar" tabindex="0"></canvas>
+      <div class="map-overlay" role="group" aria-label="Kartenausschnitt">
+        <button id="zoomIn" class="map-icon" aria-label="Hineinzoomen">+</button>
+        <button id="zoomOut" class="map-icon" aria-label="Herauszoomen">−</button>
+        <button id="bFit">Ganze Route</button>
+      </div>
+      <a class="attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende</a>
+    </div>
+    <div id="st" role="status" aria-live="polite">Wähle „Overpass-Karte laden“ und öffne deine lokale Kartendatei.</div>
+  </section>
+</main>
+<div id="tooltip"></div>
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. GEOGRAPHIC PROJECTION (Weimar center — matches Weimar 3D & cars.js)
+  // =========================================================================
+  const LAT = 50.9795, LON = 11.3297;
+  const MX = 111320 * Math.cos(LAT * Math.PI / 180);
+  const MZ = 111320;
+  const llToXZ = (lat, lon) => [(lon - LON) * MX, -(lat - LAT) * MZ];
+  const xzToLL = (x, z) => [LAT - z / MZ, LON + x / MX];
+
+  const BUS_LEG_COLORS = ['#38bdf8', '#4ade80', '#fb923c', '#c084fc'];
+  const CARRIAGE_LEG_COLORS = ['#f59e0b', '#fb7185', '#34d399', '#a78bfa'];
+  const STORAGE_KEY = 'weimar_route_editor_workspace_v3';
+
+  const OVERPASS_SERVERS = [
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter'
+  ];
+
+  // =========================================================================
+  // 2. ESTABLISHED WEIMAR BUS STOP DATABASE (SWG Linien 1–9 + Landmarks)
+  //    Always kept sorted A–Z (German locale) and auto-merged with OSM nodes!
+  // =========================================================================
+  const SEED_WEIMAR_BUS_STOPS = [
+    { name: 'Abraham-Lincoln-Straße', streetHint: 'Abraham-Lincoln-Straße', lat: 50.97848, lon: 11.32045 },
+    { name: 'Altschöndorf, Dorfstraße', streetHint: 'Dorfstraße' },
+    { name: 'Altschöndorf, Hauptstraße', streetHint: 'Hauptstraße' },
+    { name: 'Am Alten Speicher', streetHint: 'Am Alten Speicher' },
+    { name: 'Am Anger (Ehringsdorf)', streetHint: 'Am Anger' },
+    { name: 'Am Burgholz', streetHint: 'Am Burgholz' },
+    { name: 'Am Horn', streetHint: 'Am Horn', lat: 50.9776, lon: 11.3396 },
+    { name: 'Am Keßling (Ettersburg)', streetHint: 'Am Keßling' },
+    { name: 'Am Kirschberg', streetHint: 'Am Kirschberg', lat: 50.9845, lon: 11.3358 },
+    { name: 'Am Poseckschen Garten', streetHint: 'Am Poseckschen Garten', lat: 50.9746, lon: 11.3249 },
+    { name: 'Am Viadukt', streetHint: 'Am Viadukt' },
+    { name: 'Anna-Amalia-Bibliothek', streetHint: 'Platz der Demokratie', lat: 50.97880, lon: 11.33200 },
+    { name: 'Atrium / Friedensstraße', streetHint: 'Friedensstraße', lat: 50.98542, lon: 11.32895 },
+    { name: 'August-Bebel-Platz', streetHint: 'August-Bebel-Platz', lat: 50.9825, lon: 11.3189 },
+    { name: 'Bauhaus-Universität', streetHint: 'Marienstraße', lat: 50.9747, lon: 11.3292 },
+    { name: 'Belvedere', streetHint: 'Belvederer Allee', lat: 50.9491, lon: 11.3489 },
+    { name: 'Belvederer Allee', streetHint: 'Belvederer Allee', lat: 50.9675, lon: 11.3365 },
+    { name: 'Berkaer Straße', streetHint: 'Berkaer Straße', lat: 50.9718, lon: 11.3245 },
+    { name: 'Bodelschwinghstraße', streetHint: 'Bodelschwinghstraße', lat: 50.97408, lon: 11.34408 },
+    { name: 'Bonhoefferstraße', streetHint: 'Bonhoefferstraße' },
+    { name: 'Brennerstraße', streetHint: 'Brennerstraße', lat: 50.9863, lon: 11.3266 },
+    { name: 'Bruno-Apitz-Straße', streetHint: 'Bruno-Apitz-Straße' },
+    { name: 'Buchenwald, Gedenkstätte', streetHint: 'Buchenwald' },
+    { name: 'Buttelstedter Straße', streetHint: 'Buttelstedter Straße', lat: 50.9922, lon: 11.3270 },
+    { name: 'Carl-August-Allee', streetHint: 'Carl-August-Allee', lat: 50.9866, lon: 11.3267 },
+    { name: 'Carl-Zeiss-Straße', streetHint: 'Carl-Zeiss-Straße' },
+    { name: 'Coudraystraße', streetHint: 'Coudraystraße', lat: 50.9788, lon: 11.3175 },
+    { name: 'Cranachstraße', streetHint: 'Cranachstraße', lat: 50.9760, lon: 11.3220 },
+    { name: 'Damaschkestraße', streetHint: 'Damaschkestraße', lat: 50.9756, lon: 11.3156 },
+    { name: 'Döbereinerstraße', streetHint: 'Döbereinerstraße' },
+    { name: 'Dürrenbacher Hütte', streetHint: 'Dürrenbacher Hütte' },
+    { name: 'Eduard-Mörike-Straße', streetHint: 'Bodelschwinghstraße', lat: 50.97715, lon: 11.34325 },
+    { name: 'Ehringsdorf, Kippergasse', streetHint: 'Kippergasse', lat: 50.9592, lon: 11.3490 },
+    { name: 'Ehringsdorf, Plan', streetHint: 'Weimarische Straße' },
+    { name: 'EJBW / Jenaer Straße', streetHint: 'Jenaer Straße', lat: 50.98065, lon: 11.33795 },
+    { name: 'Erfurter Straße', streetHint: 'Erfurter Straße', lat: 50.9815, lon: 11.3198 },
+    { name: 'Ernst-Busse-Straße', streetHint: 'Ernst-Busse-Straße' },
+    { name: 'Ernst-Kohl-Straße', streetHint: 'Ernst-Kohl-Straße', lat: 50.9866, lon: 11.3238 },
+    { name: 'Ettersbergsiedlung', streetHint: 'Ettersbergsiedlung' },
+    { name: 'Ettersburg', streetHint: 'Ettersburg' },
+    { name: 'Falkenburg', streetHint: 'Berkaer Straße', lat: 50.9679, lon: 11.3274 },
+    { name: 'Falkstraße', streetHint: 'Falkstraße', lat: 50.9739, lon: 11.3257 },
+    { name: 'Friedensbrücke', streetHint: 'Friedensstraße', lat: 50.9839, lon: 11.3338 },
+    { name: 'Friedensstraße', streetHint: 'Friedensstraße', lat: 50.98542, lon: 11.32895 },
+    { name: 'Friedhof', streetHint: 'Berkaer Straße', lat: 50.9730, lon: 11.3242 },
+    { name: 'Friedrich-Ebert-Straße', streetHint: 'Friedrich-Ebert-Straße', lat: 50.9845, lon: 11.3248 },
+    { name: 'Fuldaer Straße', streetHint: 'Fuldaer Straße' },
+    { name: 'Gaberndorf', streetHint: 'Gaberndorf' },
+    { name: 'Gelmeroda', streetHint: 'Gelmeroda' },
+    { name: 'Goetheplatz', streetHint: 'Goetheplatz', lat: 50.98166, lon: 11.325075 },
+    { name: 'Gropiusstraße', streetHint: 'Gropiusstraße', lat: 50.97884, lon: 11.32436 },
+    { name: 'Gutenbergstraße', streetHint: 'Gutenbergstraße', lat: 50.97498, lon: 11.31470 },
+    { name: 'Haeckelstraße', streetHint: 'Haeckelstraße', lat: 50.9729, lon: 11.3298 },
+    { name: 'Hauptbahnhof', streetHint: 'August-Baudert-Platz', lat: 50.99125, lon: 11.32695 },
+    { name: 'Heinrich-Heine-Straße', streetHint: 'Heinrich-Heine-Straße', lat: 50.9825, lon: 11.3237 },
+    { name: 'Helmholtzstraße', streetHint: 'Helmholtzstraße', lat: 50.9693, lon: 11.3244 },
+    { name: 'Henry-van-de-Velde-Straße', streetHint: 'Henry-van-de-Velde-Straße' },
+    { name: 'Herderplatz', streetHint: 'Herderplatz', lat: 50.9810, lon: 11.3286 },
+    { name: 'Holzdorf', streetHint: 'Holzdorf' },
+    { name: 'Humboldtstraße', streetHint: 'Humboldtstraße', lat: 50.9762, lon: 11.3247 },
+    { name: 'Ilmschlößchen', streetHint: 'Taubacher Straße', lat: 50.9636, lon: 11.3455 },
+    { name: 'Industriestraße', streetHint: 'Industriestraße', lat: 50.9935, lon: 11.3338 },
+    { name: 'Jahnstraße', streetHint: 'Schwabestraße', lat: 50.97765, lon: 11.31618 },
+    { name: 'Jakobstraße', streetHint: 'Jakobstraße', lat: 50.9830, lon: 11.3286 },
+    { name: 'Jenaer Straße', streetHint: 'Jenaer Straße', lat: 50.97942, lon: 11.34185 },
+    { name: 'Katholische Kirche', streetHint: 'Abraham-Lincoln-Straße', lat: 50.97848, lon: 11.32045 },
+    { name: 'Klinikum', streetHint: 'Henry-van-de-Velde-Straße', lat: 50.9657, lon: 11.3235 },
+    { name: 'Kromsdorfer Straße', streetHint: 'Kromsdorfer Straße', lat: 50.9935, lon: 11.3398 },
+    { name: 'Legefeld, Kastanienallee', streetHint: 'Kastanienallee' },
+    { name: 'Legefeld, Lindenallee', streetHint: 'Lindenallee' },
+    { name: 'Legefeld, Schule', streetHint: 'Legefeld' },
+    { name: 'Leibnizallee', streetHint: 'Leibnizallee', lat: 50.9779, lon: 11.3375 },
+    { name: 'Lisztstraße', streetHint: 'Lisztstraße', lat: 50.9746, lon: 11.3282 },
+    { name: 'Lucas-Cranach-Schule', streetHint: 'Stauffenbergstraße' },
+    { name: 'Lützendorf', streetHint: 'Lützendorf' },
+    { name: 'Marienstraße', streetHint: 'Marienstraße', lat: 50.9760, lon: 11.3295 },
+    { name: 'Markt / Stadthaus', streetHint: 'Markt', lat: 50.97950, lon: 11.32970 },
+    { name: 'Martin-Andersen-Nexö-Straße', streetHint: 'Martin-Andersen-Nexö-Straße' },
+    { name: 'Merketal', streetHint: 'Merketalstraße', lat: 50.9636, lon: 11.3347 },
+    { name: 'Meyerstraße', streetHint: 'Meyerstraße', lat: 50.9869, lon: 11.3287 },
+    { name: 'Moskauer Straße', streetHint: 'Moskauer Straße', lat: 50.9837, lon: 11.3042 },
+    { name: 'Niedergrunstedt', streetHint: 'Niedergrunstedt' },
+    { name: 'Nordstraße', streetHint: 'Nordstraße', lat: 50.9937, lon: 11.3248 },
+    { name: 'Obergrunstedt', streetHint: 'Obergrunstedt' },
+    { name: 'Oberweimar, Plan', streetHint: 'Plan', lat: 50.9675, lon: 11.3422 },
+    { name: 'Parkhöhle', streetHint: 'Belvederer Allee', lat: 50.9722, lon: 11.3326 },
+    { name: 'Paul-Schneider-Straße', streetHint: 'Paul-Schneider-Straße', lat: 50.9788, lon: 11.3188 },
+    { name: 'Possendorf', streetHint: 'Possendorf' },
+    { name: 'Prager Straße', streetHint: 'Prager Straße', lat: 50.9855, lon: 11.3075 },
+    { name: 'Prellerstraße', streetHint: 'Prellerstraße', lat: 50.9737, lon: 11.3208 },
+    { name: 'Rathenauplatz', streetHint: 'Rathenauplatz', lat: 50.9854, lon: 11.3264 },
+    { name: 'Rießnerstraße', streetHint: 'Rießnerstraße', lat: 50.9921, lon: 11.3348 },
+    { name: 'Rudolf-Breitscheid-Straße', streetHint: 'Rudolf-Breitscheid-Straße', lat: 50.9690, lon: 11.3266 },
+    { name: 'Schillerstraße', streetHint: 'Schillerstraße', lat: 50.9793, lon: 11.3270 },
+    { name: 'Schöndorf, Siedlung', streetHint: 'Schöndorf' },
+    { name: 'Schopenhauerstraße', streetHint: 'Schopenhauerstraße', lat: 50.9896, lon: 11.3268 },
+    { name: 'Schwabestraße', streetHint: 'Schwabestraße', lat: 50.9776, lon: 11.3162 },
+    { name: 'Schwanseestraße', streetHint: 'Schwanseestraße', lat: 50.9825, lon: 11.3170 },
+    { name: 'Shakespearestraße', streetHint: 'William-Shakespeare-Straße', lat: 50.97679, lon: 11.31220 },
+    { name: 'Stauffenbergstraße', streetHint: 'Stauffenbergstraße' },
+    { name: 'Steubenstraße', streetHint: 'Steubenstraße', lat: 50.97836, lon: 11.32085 },
+    { name: 'Süßenborn, Anger', streetHint: 'Süßenborn' },
+    { name: 'Süßenborn, Dorfplatz', streetHint: 'Süßenborn' },
+    { name: 'Taubach, Beim Teiche', streetHint: 'Beim Teiche' },
+    { name: 'Taubach, Schatzgrube', streetHint: 'Schatzgrube' },
+    { name: 'Theaterplatz', streetHint: 'Theaterplatz', lat: 50.97950, lon: 11.32500 },
+    { name: 'Thomas-Müntzer-Straße', streetHint: 'Zöllnerstraße', lat: 50.97642, lon: 11.31895 },
+    { name: 'Tiefurt, Friedensplatz', streetHint: 'Friedensplatz', lat: 50.9923, lon: 11.3635 },
+    { name: 'Tiefurt, Schloss', streetHint: 'Hauptstraße', lat: 50.9927, lon: 11.3645 },
+    { name: 'Tiefurter Allee', streetHint: 'Tiefurter Allee', lat: 50.9866, lon: 11.3455 },
+    { name: 'Trierer Straße', streetHint: 'Trierer Straße', lat: 50.9773, lon: 11.3228 },
+    { name: 'Tröbsdorf', streetHint: 'Tröbsdorf' },
+    { name: 'Vollersroda', streetHint: 'Vollersroda' },
+    { name: 'Warschauer Straße', streetHint: 'Warschauer Straße', lat: 50.9828, lon: 11.3075 },
+    { name: 'Webicht', streetHint: 'Jenaer Straße', lat: 50.9810, lon: 11.3520 },
+    { name: 'Weimar-Nord', streetHint: 'Stauffenbergstraße' },
+    { name: 'Weimar-West', streetHint: 'Prager Straße', lat: 50.9852, lon: 11.3045 },
+    { name: 'Wielandplatz', streetHint: 'Wielandplatz', lat: 50.9769, lon: 11.3257 },
+    { name: 'Windmühlenstraße', streetHint: 'Windmühlenstraße', lat: 50.9756, lon: 11.3274 },
+    { name: 'Zöllnerstraße', streetHint: 'Zöllnerstraße', lat: 50.9764, lon: 11.3190 }
+  ];
+
+  // Curated Carriage Landmarks (added to dropdown when editing a Carriage route)
+  const SEED_CARRIAGE_STOPS = [
+    { name: 'Anna Amalia Bibliothek', streetHint: 'Platz der Demokratie', lat: 50.97880, lon: 11.33200 },
+    { name: 'Bauhaus-Universität (Hauptgebäude)', streetHint: 'Geschwister-Scholl-Straße', lat: 50.97460, lon: 11.32890 },
+    { name: 'Eisfeld 12 (Sächsischer Hof)', streetHint: 'Eisfeld', lat: 50.98064, lon: 11.32871 },
+    { name: 'Goetheplatz', streetHint: 'Goetheplatz', lat: 50.98150, lon: 11.32520 },
+    { name: 'Goethes Gartenhaus (Ilmpark)', streetHint: 'Corona-Schröter-Weg', lat: 50.97610, lon: 11.33690 },
+    { name: 'Goethes Wohnhaus (Frauenplan)', streetHint: 'Frauenplan', lat: 50.97740, lon: 11.32890 },
+    { name: 'Herderkirche (Herderplatz)', streetHint: 'Herderplatz', lat: 50.98110, lon: 11.32860 },
+    { name: 'Historischer Friedhof (Fürstengruft)', streetHint: 'Am Poseckschen Garten', lat: 50.97240, lon: 11.32570 },
+    { name: 'Kasseturm (Goetheplatz)', streetHint: 'Goetheplatz', lat: 50.98190, lon: 11.32590 },
+    { name: 'Marktplatz', streetHint: 'Markt', lat: 50.97950, lon: 11.32970 },
+    { name: 'Park an der Ilm (Sternbrücke)', streetHint: 'Sternbrücke', lat: 50.97920, lon: 11.33350 },
+    { name: 'Römisches Haus (Ilmpark)', streetHint: 'Park an der Ilm', lat: 50.97080, lon: 11.33460 },
+    { name: 'Schillerhaus (Schillerstraße)', streetHint: 'Schillerstraße', lat: 50.97930, lon: 11.32700 },
+    { name: 'Schloss Belvedere', streetHint: 'Belvedere', lat: 50.94910, lon: 11.34890 },
+    { name: 'Schloss Tiefurt', streetHint: 'Hauptstraße', lat: 50.99270, lon: 11.36450 },
+    { name: 'Stadtschloss (Burgplatz)', streetHint: 'Burgplatz', lat: 50.98020, lon: 11.33130 },
+    { name: 'Theaterplatz (DNT)', streetHint: 'Theaterplatz', lat: 50.97950, lon: 11.32500 },
+    { name: 'Wittumspalais', streetHint: 'Am Palais', lat: 50.98040, lon: 11.32560 }
+  ];
+
+  // =========================================================================
+  // 2B. EXACT 8 PARKED CARRIAGE STANDS FROM cars.js (WEIMAR_CARRIAGE_DEFS)
+  // =========================================================================
+  const WEIMAR_CARRIAGE_STANDS = [
+    {
+      id: 'carriage_victoria_eisfeld',
+      name: 'Sächsischer-Hof Victoria',
+      locationName: 'Eisfeld 12 (Sächsischer Hof)',
+      streetHint: 'Eisfeld',
+      carriageModel: 'victoria_hof',
+      carriageMode: 'motorized',
+      plate: 'WE MV 63',
+      length: 3.35, width: 1.58,
+      lat: 50.980635, lon: 11.328712, yaw: 0.45
+    },
+    {
+      id: 'carriage_kremser_belvedere',
+      name: 'Weimarer Kremser',
+      locationName: 'Schloss Belvedere',
+      streetHint: 'Belvedere',
+      carriageModel: 'kremser',
+      carriageMode: 'horse',
+      plate: 'WE KR 12',
+      length: 3.95, width: 1.68,
+      lat: 50.9491, lon: 11.3489, yaw: -0.35
+    },
+    {
+      id: 'carriage_landauer_gartenhaus',
+      name: 'Weimarer Gala-Landauer',
+      locationName: 'Goethes Gartenhaus',
+      streetHint: 'Corona-Schröter-Weg',
+      carriageModel: 'landauer',
+      carriageMode: 'horse',
+      plate: 'WE GL 09',
+      length: 3.55, width: 1.62,
+      lat: 50.9761, lon: 11.3369, yaw: -1.10
+    },
+    {
+      id: 'carriage_berline_goethehaus',
+      name: 'Goethes Reisekutsche (Hof-Berline)',
+      locationName: 'Goethes Wohnhaus (Frauenplan)',
+      streetHint: 'Frauenplan',
+      carriageModel: 'berline',
+      carriageMode: 'horse',
+      plate: 'WE GW 82',
+      length: 3.72, width: 1.64,
+      lat: 50.9774, lon: 11.3289, yaw: 0.72
+    },
+    {
+      id: 'carriage_landauer_markt',
+      name: 'Weimarer Gala-Landauer',
+      locationName: 'Markt (Marktplatz)',
+      streetHint: 'Markt',
+      carriageModel: 'landauer',
+      carriageMode: 'motorized',
+      plate: 'WE KL 18',
+      length: 3.55, width: 1.62,
+      lat: 50.9795, lon: 11.3297, yaw: 1.55
+    },
+    {
+      id: 'carriage_kremser_theaterplatz',
+      name: 'Weimarer Kremser',
+      locationName: 'Theaterplatz',
+      streetHint: 'Theaterplatz',
+      carriageModel: 'kremser',
+      carriageMode: 'motorized',
+      plate: 'WE KR 24',
+      length: 3.95, width: 1.68,
+      lat: 50.9795, lon: 11.3250, yaw: 0.25
+    },
+    {
+      id: 'carriage_victoria_schloss',
+      name: 'Sächsischer-Hof Victoria',
+      locationName: 'Stadtschloss (Burgplatz)',
+      streetHint: 'Burgplatz',
+      carriageModel: 'victoria_hof',
+      carriageMode: 'horse',
+      plate: 'WE SH 04',
+      length: 3.35, width: 1.58,
+      lat: 50.9802, lon: 11.3313, yaw: -1.45
+    },
+    {
+      id: 'carriage_berline_anna_amalia',
+      name: 'Goethes Reisekutsche (Hof-Berline)',
+      locationName: 'Anna Amalia Bibliothek',
+      streetHint: 'Platz der Demokratie',
+      carriageModel: 'berline',
+      carriageMode: 'motorized',
+      plate: 'WE AA 07',
+      length: 3.72, width: 1.64,
+      lat: 50.9788, lon: 11.3320, yaw: -0.62
+    }
+  ].map(c => {
+    const [x, z] = llToXZ(c.lat, c.lon);
+    return { ...c, x, z, dirX: +Math.sin(c.yaw).toFixed(4), dirZ: +Math.cos(c.yaw).toFixed(4) };
+  });
+
+  // =========================================================================
+  // Vehicle starts and editing presets use the same IDs as Weimar 3D.
+  const BUS_START = { id: 'bus_linie2', locationName: 'Bus · Linie 2 (Goetheplatz)',
+    lat: 50.9816202, lon: 11.3251929 };
+  const vehicles = [BUS_START, ...WEIMAR_CARRIAGE_STANDS];
+  const overview = { routeType: 'bus', closedLoop: false, stops: [] };
+  const CARRIAGE_START_ID = '__carriage_start__';
+  // =========================================================================
+  function makeDefaultRoutes() {
+    return [
+      {
+        uid: 'preset_linie2',
+        routeType: 'bus',
+        routeName: 'Weimar · Linie 2',
+        closedLoop: true,
+        stops: [
+          {
+            id: 'goetheplatz_s', name: 'Goetheplatz (W)', stopDbName: 'Goetheplatz',
+            lat: 50.9816202, lon: 11.3251929, dirX: -0.2212, dirZ: 0.9752, streetHint: 'Goetheplatz', leg: 0,
+            waypoints: [
+              { lat: 50.980657, lon: 11.3248389 }, { lat: 50.9797798, lon: 11.323865 },
+              { lat: 50.9794471, lon: 11.3235065 }, { lat: 50.979127, lon: 11.324408 },
+              { lat: 50.9789895, lon: 11.3244681 }
+            ]
+          },
+          {
+            id: 'gropius_s', name: 'Gropiusstr. (S)', stopDbName: 'Gropiusstraße',
+            lat: 50.9781366, lon: 11.3239132, dirX: -0.3489, dirZ: 0.9372, streetHint: 'Gropiusstraße', leg: 0,
+            waypoints: [
+              { lat: 50.978007, lon: 11.3237732 }, { lat: 50.9779791, lon: 11.3236199 },
+              { lat: 50.9783703, lon: 11.3218125 }, { lat: 50.9786024, lon: 11.3209426 }
+            ]
+          },
+          {
+            id: 'kathkirche_w', name: 'Kath. Kirche (W)', stopDbName: 'Katholische Kirche',
+            lat: 50.9785686, lon: 11.3195578, dirX: -0.9949, dirZ: 0.1005, streetHint: 'Abraham-Lincoln-Straße', leg: 0,
+            waypoints: [
+              { lat: 50.9785198, lon: 11.3187248 }, { lat: 50.9784222, lon: 11.3169754 },
+              { lat: 50.9783215, lon: 11.3152278 }
+            ]
+          },
+          {
+            id: 'jahnstr_s', name: 'Jahnstr. (S)', stopDbName: 'Jahnstraße',
+            lat: 50.978063, lon: 11.3152894, dirX: 0.1203, dirZ: 0.9927, streetHint: 'Schwabestraße', leg: 0,
+            waypoints: [
+              { lat: 50.9771286, lon: 11.3155046 }, { lat: 50.9770021, lon: 11.3141539 },
+              { lat: 50.9766496, lon: 11.3103388 }, { lat: 50.9765045, lon: 11.3087846 },
+              { lat: 50.9766538, lon: 11.3085777 }, { lat: 50.976655, lon: 11.308419 },
+              { lat: 50.9765966, lon: 11.3083673 }, { lat: 50.9765079, lon: 11.3084208 },
+              { lat: 50.976445, lon: 11.3084618 }
+            ]
+          },
+          {
+            id: 'shakespeare', name: 'Shakespearestr.', stopDbName: 'Shakespearestraße',
+            lat: 50.9764539, lon: 11.3085574, dirX: 0.9894, dirZ: -0.1455, streetHint: 'William-Shakespeare', leg: 1,
+            waypoints: [
+              { lat: 50.9766359, lon: 11.3103346 }, { lat: 50.9761993, lon: 11.3104796 },
+              { lat: 50.9757794, lon: 11.3109588 }, { lat: 50.9755293, lon: 11.3115515 }
+            ]
+          },
+          {
+            id: 'gutenberg_e', name: 'Gutenbergstr. (E)', stopDbName: 'Gutenbergstraße',
+            lat: 50.9750148, lon: 11.3134873, dirX: 0.9207, dirZ: 0.3903, streetHint: 'Gutenbergstraße', leg: 1,
+            waypoints: [{ lat: 50.9739892, lon: 11.3174975 }]
+          },
+          {
+            id: 'muentzer_n', name: 'Th.-Müntzer-Str. (N)', stopDbName: 'Thomas-Müntzer-Straße',
+            lat: 50.9764245, lon: 11.3190158, dirX: 0.3401, dirZ: -0.9404, streetHint: 'Zöllnerstraße', leg: 1,
+            waypoints: [{ lat: 50.9776243, lon: 11.3197327 }, { lat: 50.9782533, lon: 11.3200849 }]
+          },
+          {
+            id: 'kathkirche_e', name: 'Kath. Kirche (E)', stopDbName: 'Katholische Kirche',
+            lat: 50.9784057, lon: 11.3204614, dirX: 0.8995, dirZ: -0.4369, streetHint: 'Steubenstraße', leg: 1,
+            waypoints: [
+              { lat: 50.9785815, lon: 11.3208647 }, { lat: 50.9784949, lon: 11.3212723 },
+              { lat: 50.9783137, lon: 11.3220617 }, { lat: 50.9778989, lon: 11.3238616 }
+            ]
+          },
+          {
+            id: 'gropius_n', name: 'Gropiusstr. (N)', stopDbName: 'Gropiusstraße',
+            lat: 50.9788434, lon: 11.324429, dirX: 0.3489, dirZ: -0.9372, streetHint: 'Gropiusstraße', leg: 1,
+            waypoints: [
+              { lat: 50.9789895, lon: 11.3245011 }, { lat: 50.9790826, lon: 11.3244507 },
+              { lat: 50.979214, lon: 11.3241949 }, { lat: 50.9794186, lon: 11.3235652 },
+              { lat: 50.9794765, lon: 11.3235329 }, { lat: 50.9802388, lon: 11.3244027 },
+              { lat: 50.9806142, lon: 11.3248052 }, { lat: 50.981023, lon: 11.3250396 }
+            ]
+          },
+          {
+            id: 'goetheplatz_n', name: 'Goetheplatz (E)', stopDbName: 'Goetheplatz',
+            lat: 50.9817889, lon: 11.3252395, dirX: 0.2, dirZ: -0.9798, streetHint: 'Goetheplatz', leg: 2,
+            waypoints: [
+              { lat: 50.9834459, lon: 11.325717 }, { lat: 50.9843015, lon: 11.325885 },
+              { lat: 50.9845095, lon: 11.3279843 }, { lat: 50.9845677, lon: 11.3285951 }
+            ]
+          },
+          {
+            id: 'friedensstr_e', name: 'Friedensstr. (E)', stopDbName: 'Friedensstraße',
+            lat: 50.9846157, lon: 11.3289341, dirX: 0.9536, dirZ: -0.3011, streetHint: 'Friedensstraße', leg: 2,
+            waypoints: [
+              { lat: 50.9849939, lon: 11.3306157 }, { lat: 50.9852986, lon: 11.3311994 },
+              { lat: 50.9851846, lon: 11.3314325 }, { lat: 50.9851846, lon: 11.3314325 },
+              { lat: 50.9849089, lon: 11.332153 }, { lat: 50.9842114, lon: 11.3335943 },
+              { lat: 50.9835017, lon: 11.3340512 }, { lat: 50.9830029, lon: 11.3344746 },
+              { lat: 50.9827135, lon: 11.3348364 }, { lat: 50.9823512, lon: 11.3354889 },
+              { lat: 50.9818208, lon: 11.3365448 }
+            ]
+          },
+          {
+            id: 'ejbw_se', name: 'EJBW (SE)', stopDbName: 'EJBW / Jenaer Straße',
+            lat: 50.9811342, lon: 11.3381274, dirX: 0.829, dirZ: 0.5593, streetHint: 'Jenaer Straße', leg: 2,
+            waypoints: [
+              { lat: 50.9801517, lon: 11.340496 }, { lat: 50.9796576, lon: 11.3425035 },
+              { lat: 50.979465, lon: 11.3437096 }, { lat: 50.979245, lon: 11.3437656 }
+            ]
+          },
+          {
+            id: 'jenaer_se', name: 'Jenaer Str. (SE)', stopDbName: 'Jenaer Straße',
+            lat: 50.9785996, lon: 11.3434904, dirX: -0.113, dirZ: 0.9936, streetHint: 'Jenaer Straße', leg: 2,
+            waypoints: [{ lat: 50.9775826, lon: 11.3431615 }, { lat: 50.9772984, lon: 11.3431055 }]
+          },
+          {
+            id: 'moerike_s', name: 'Ed.-Mörike-Str. (S)', stopDbName: 'Eduard-Mörike-Straße',
+            lat: 50.9742477, lon: 11.3439926, dirX: 0.1807, dirZ: 0.9835, streetHint: 'Bodelschwinghstraße', leg: 2,
+            waypoints: [
+              { lat: 50.9720307, lon: 11.3445381 }, { lat: 50.9712334, lon: 11.3448118 },
+              { lat: 50.9706453, lon: 11.345165 }, { lat: 50.9701476, lon: 11.3455759 },
+              { lat: 50.9697613, lon: 11.3459433 }, { lat: 50.9697194, lon: 11.3458019 },
+              { lat: 50.9697365, lon: 11.3456979 }, { lat: 50.9698229, lon: 11.3455232 }
+            ]
+          },
+          {
+            id: 'bodelschwingh', name: 'Bodelschwinghstr.', stopDbName: 'Bodelschwinghstraße',
+            lat: 50.9698855, lon: 11.3454445, dirX: -0.5327, dirZ: -0.8463, streetHint: 'Bodelschwinghstraße', leg: 3,
+            waypoints: [
+              { lat: 50.9700048, lon: 11.3453319 }, { lat: 50.9700834, lon: 11.3452841 },
+              { lat: 50.9701864, lon: 11.3455402 }, { lat: 50.9707153, lon: 11.3451161 },
+              { lat: 50.9720098, lon: 11.3445816 }
+            ]
+          },
+          {
+            id: 'moerike_n', name: 'Ed.-Mörike-Str. (N)', stopDbName: 'Eduard-Mörike-Straße',
+            lat: 50.9741888, lon: 11.344126, dirX: -0.1807, dirZ: -0.9835, streetHint: 'Bodelschwinghstraße', leg: 3,
+            waypoints: [{ lat: 50.9772928, lon: 11.3431248 }]
+          },
+          {
+            id: 'jenaer_nw', name: 'Jenaer Str. (NW)', stopDbName: 'Jenaer Straße',
+            lat: 50.9785926, lon: 11.3435971, dirX: 0.1263, dirZ: -0.992, streetHint: 'Jenaer Straße', leg: 3,
+            waypoints: [
+              { lat: 50.9790397, lon: 11.3437054 }, { lat: 50.9794654, lon: 11.3437525 },
+              { lat: 50.9796726, lon: 11.34244 }, { lat: 50.9801801, lon: 11.3404273 }
+            ]
+          },
+          {
+            id: 'ejbw_nw', name: 'EJBW (NW)', stopDbName: 'EJBW / Jenaer Straße',
+            lat: 50.9812647, lon: 11.3378574, dirX: -0.829, dirZ: -0.5593, streetHint: 'Jenaer Straße', leg: 3,
+            waypoints: [
+              { lat: 50.9817093, lon: 11.3367973 }, { lat: 50.982222, lon: 11.3357361 },
+              { lat: 50.9829287, lon: 11.3345583 }, { lat: 50.9842229, lon: 11.3335785 },
+              { lat: 50.9848002, lon: 11.3324112 }, { lat: 50.9852751, lon: 11.3311636 },
+              { lat: 50.9850823, lon: 11.3308416 }, { lat: 50.9849262, lon: 11.3303415 }
+            ]
+          },
+          {
+            id: 'friedensstr_w', name: 'Friedensstr. (W)', stopDbName: 'Friedensstraße',
+            lat: 50.9847011, lon: 11.3291036, dirX: -0.9536, dirZ: 0.3011, streetHint: 'Friedensstraße', leg: 3,
+            waypoints: [
+              { lat: 50.9845204, lon: 11.3283912 }, { lat: 50.9844507, lon: 11.3273333 },
+              { lat: 50.9843156, lon: 11.325886 }, { lat: 50.9838449, lon: 11.3258368 }
+            ]
+          }
+        ]
+      },
+      ...WEIMAR_CARRIAGE_STANDS.map(car => ({
+        uid: car.id, carriageId: car.id, routeType: 'carriage',
+        routeName: car.locationName, closedLoop: true, stops: []
+      }))
+    ];
+  }
+
+  // =========================================================================
+  // 4. APPLICATION STATE & UNDO / REDO HISTORY
+  // =========================================================================
+  let routes = [];
+  let activeRouteIdx = -1;
+  let selIdx = -1;
+  let mode = 'select'; // 'select' | 'add_stop' | 'add_wp'
+
+  const MAX_HISTORY = 80;
+  let undoStack = [];
+  let redoStack = [];
+  let textEditUndoPushed = false;
+
+  // OSM data
+  let osmBuildings = [];  // [{ pts: [[x,z], ...] }]
+  let osmRoads = [];      // [{ pts: [[x,z], ...], hw, name, isPath }]
+  let osmBusStops = [];   // [{ id, name, lat, lon, x, z }]
+
+  // Merged alphabetical stop DBs (rebuilt whenever OSM loads or route type changes)
+  let busStopDb = [];      // sorted A-Z [{ name, streetHint, lat, lon, fromOsm }]
+  let carriageStopDb = []; // sorted A-Z [{ name, streetHint, lat, lon, fromOsm }]
+
+  // Camera
+  const cam = { x: 0, z: 0, scale: 0.65 }; // pixels per meter
+
+  // Interaction
+  let onlineMapRequest = null;
+  let drag = null; // { kind: 'pan'|'stop'|'dir'|'wp', snapshot?, moved?, ... }
+  let hoveredOsmStop = null;
+  let hoveredCarStand = null;
+  let lastMouseWorld = { x: 0, z: 0 };
+
+  // =========================================================================
+  // 5. DOM REFERENCES
+  // =========================================================================
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const tooltip = document.getElementById('tooltip');
+
+  const elRouteStats = document.getElementById('routeStats');
+  const elInRouteName = document.getElementById('inRouteName');
+  const elCLoop = document.getElementById('cLoop');
+  const elCSnap = document.getElementById('cSnap');
+  const elCOsmStops = document.getElementById('cOsmStops');
+  const elCMapTiles = document.getElementById('cMapTiles');
+  const elSelOsmArea = document.getElementById('selOsmArea');
+  const elBUndo = document.getElementById('bUndo');
+  const elBRedo = document.getElementById('bRedo');
+
+  const elMSelect = document.getElementById('mSelect');
+  const elMAddStop = document.getElementById('mAddStop');
+  const elMAddWp = document.getElementById('mAddWp');
+
+  const elDbCount = document.getElementById('dbCount');
+  const elInDbFilter = document.getElementById('inDbFilter');
+  const elSelDirSuffix = document.getElementById('selDirSuffix');
+  const elSelDbStop = document.getElementById('selDbStop');
+  const elInNewCustomName = document.getElementById('inNewCustomName');
+
+  const elSelTitle = document.getElementById('selTitle');
+  const elSelCoords = document.getElementById('selCoords');
+  const elSelEditor = document.getElementById('selEditor');
+  const elSelEmptyHint = document.getElementById('selEmptyHint');
+  const elSelStopDbAssign = document.getElementById('selStopDbAssign');
+  const elInStopName = document.getElementById('inStopName');
+  const elInStopStreet = document.getElementById('inStopStreet');
+  const elInStopId = document.getElementById('inStopId');
+
+  const elStopList = document.getElementById('stopList');
+  const elWpTotal = document.getElementById('wpTotal');
+  const elSt = document.getElementById('st');
+
+  // =========================================================================
+  // 6. HELPERS & UNDO / REDO ENGINE
+  // =========================================================================
+  const byId = id => document.getElementById(id);
+  const setStatus = msg => { elSt.textContent = msg; };
+  const nextStop = index => activeStops()[index + 1] ||
+    (activeRoute().closedLoop && activeStops().length > 1 ? activeStops()[0] : null);
+  const canAddWaypoint = () => selIdx >= 0 && !!nextStop(selIdx);
+  const validPoint = point => point && ['lat', 'lon'].every(key => {
+    const value = point[key];
+    return (typeof value === 'number' || (typeof value === 'string' && value.trim())) &&
+      Number.isFinite(Number(value)) && Math.abs(Number(value)) <= (key === 'lat' ? 90 : 180);
+  });
+  const activeRoute = () => routes[activeRouteIdx] || overview;
+  const activeStops = () => activeRoute().stops;
+  const vehicleStart = vehicle => routes[vehicles.indexOf(vehicle)]?.startPosition ?? vehicle;
+  const vehicleWorld = vehicle => {
+    const {lat,lon} = vehicleStart(vehicle);
+    return llToXZ(lat,lon);
+  };
+
+  function captureSnapshot(label = '') {
+    return {
+      label,
+      activeRouteIdx,
+      selIdx,
+      routes: JSON.stringify(routes)
+    };
+  }
+
+  function updateUndoButtons() {
+    elBUndo.disabled = undoStack.length === 0;
+    elBRedo.disabled = redoStack.length === 0;
+    elBUndo.title = undoStack.length
+      ? `Undo: ${undoStack[undoStack.length - 1].label || 'last edit'} (${undoStack.length}) — Ctrl+Z`
+      : 'Undo (Ctrl+Z)';
+    elBRedo.title = redoStack.length
+      ? `Redo: ${redoStack[redoStack.length - 1].label || 'next edit'} (${redoStack.length}) — Ctrl+Y`
+      : 'Redo (Ctrl+Y / Ctrl+Shift+Z)';
+  }
+
+  function pushUndo(label = '', preCaptured = null) {
+    const snap = preCaptured || captureSnapshot(label);
+    if (!snap.label && label) snap.label = label;
+    undoStack.push(snap);
+    if (undoStack.length > MAX_HISTORY) undoStack.shift();
+    redoStack = [];
+    updateUndoButtons();
+  }
+
+  function applySnapshot(snap) {
+    routes = JSON.parse(snap.routes).map(normalizeRoute);
+    activeRouteIdx = Math.max(-1, Math.min(routes.length - 1, snap.activeRouteIdx));
+    selIdx = Math.max(-1, Math.min(activeStops().length - 1, snap.selIdx));
+    saveWorkspace();
+    populateDbDropdowns();
+    syncUI();
+    draw();
+    updateUndoButtons();
+  }
+
+  function undo() {
+    if (!undoStack.length) return;
+    const prev = undoStack.pop();
+    redoStack.push(captureSnapshot(prev.label));
+    applySnapshot(prev);
+    setStatus(`Rückgängig${prev.label ? ': ' + prev.label : ''}`);
+  }
+
+  function redo() {
+    if (!redoStack.length) return;
+    const next = redoStack.pop();
+    undoStack.push(captureSnapshot(next.label));
+    applySnapshot(next);
+    setStatus(`Wiederholt${next.label ? ': ' + next.label : ''}`);
+  }
+
+  function slugifyId(str, fallback = 'stop') {
+    const clean = String(str || '')
+      .toLowerCase()
+      .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    return clean || fallback;
+  }
+
+  function uniqueStopId(base, excludeIdx = -1) {
+    const stops = activeStops();
+    const used = new Set(stops.map((s, i) => i === excludeIdx ? '' : s.id));
+    let id = slugifyId(base, 'stop');
+    if (!used.has(id)) return id;
+    let n = 2;
+    while (used.has(id + '_' + n)) n++;
+    return id + '_' + n;
+  }
+
+  function normalizeStop(s, idx) {
+    const wps = Array.isArray(s.waypoints)
+      ? s.waypoints
+      : (Array.isArray(s.waypointsToNext) ? s.waypointsToNext : []);
+    let dx = Number(s.dirX), dz = Number(s.dirZ);
+    const len = Math.hypot(dx, dz);
+    if (!Number.isFinite(len) || len < 1e-4) { dx = 0; dz = 1; }
+    else { dx /= len; dz /= len; }
+    return {
+      id: String(s.id || ('stop_' + (idx + 1))),
+      name: String(s.name || ('Stop ' + (idx + 1))),
+      stopDbName: String(s.stopDbName || ''),
+      lat: Number.isFinite(Number(s.lat)) ? Number(s.lat) : LAT,
+      lon: Number.isFinite(Number(s.lon)) ? Number(s.lon) : LON,
+      dirX: +dx.toFixed(4),
+      dirZ: +dz.toFixed(4),
+      streetHint: String(s.streetHint || ''),
+      dest: typeof s.dest === 'string' ? s.dest : undefined,
+      npcs: Number.isInteger(s.npcs) ? s.npcs : undefined,
+      wheelchair: typeof s.wheelchair === 'boolean' ? s.wheelchair : undefined,
+      leg: Number.isFinite(Number(s.leg)) ? Number(s.leg) : (idx % 4),
+      waypoints: wps.filter(validPoint).map(w => ({ lat: Number(w.lat), lon: Number(w.lon) }))
+    };
+  }
+
+  function isCarriageStart(stop) {
+    return stop?.id === CARRIAGE_START_ID;
+  }
+
+  function anchorCarriageRoute(route, vehicle) {
+    if (!vehicle || !route.stops.length) return route;
+    const start = route.startPosition ?? vehicle;
+    const first = route.stops[0];
+    if (isCarriageStart(first) || Math.hypot(first.lat-start.lat,first.lon-start.lon) < 0.000001) {
+      Object.assign(first, {id:CARRIAGE_START_ID, lat:start.lat, lon:start.lon});
+    } else {
+      route.stops.unshift(normalizeStop({
+        id:CARRIAGE_START_ID, name:`Start · ${vehicle.locationName}`,
+        lat:start.lat, lon:start.lon, dirX:vehicle.dirX, dirZ:vehicle.dirZ
+      },0));
+    }
+    return route;
+  }
+
+  function normalizeRoute(r, fallbackIdx = 0) {
+    const route = {
+      uid: String(r.uid || ('route_' + Date.now() + '_' + fallbackIdx)),
+      routeType: r.routeType === 'carriage' ? 'carriage' : 'bus',
+      carriageId: r.carriageId || undefined,
+      startPosition: validPoint(r.startPosition)
+        ? {lat:Number(r.startPosition.lat),lon:Number(r.startPosition.lon)} : undefined,
+      routeName: String(r.routeName || ('Route ' + (fallbackIdx + 1))),
+      closedLoop: r.closedLoop !== false,
+      stops: Array.isArray(r.stops) ? r.stops.map(normalizeStop) : []
+    };
+    return anchorCarriageRoute(route, vehicles.find(vehicle => vehicle.id === route.carriageId));
+  }
+
+  function saveWorkspace() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        version: 3,
+        routes
+      }));
+    } catch (_) { setStatus('Der Browser konnte nicht speichern. Sichere die Route als JSON.'); }
+  }
+
+  function loadWorkspace() {
+    routes = makeDefaultRoutes();
+    try {
+      const current = localStorage.getItem(STORAGE_KEY);
+      const older = localStorage.getItem('weimar_route_editor_workspace_v2');
+      const saved = JSON.parse(current || older || '{}').routes;
+      if (!Array.isArray(saved)) return;
+      routes = routes.map((preset,index) => {
+        const match = saved.find(route => index === 0 ? route?.uid === preset.uid :
+          route?.carriageId === preset.carriageId);
+        return match ? normalizeRoute({ ...preset, ...match, uid:preset.uid,
+          routeType:preset.routeType, carriageId:preset.carriageId }) : preset;
+      });
+    } catch (_) {}
+  }
+
+  // =========================================================================
+  // 7. ALPHABETICAL WEIMAR STOP DATABASE BUILDER
+  // =========================================================================
+  function rebuildStopDatabases() {
+    const byNameBus = new Map();
+    for (const item of SEED_WEIMAR_BUS_STOPS) {
+      byNameBus.set(item.name.toLowerCase(), {
+        name: item.name,
+        streetHint: item.streetHint || item.name,
+        lat: Number.isFinite(item.lat) ? item.lat : null,
+        lon: Number.isFinite(item.lon) ? item.lon : null,
+        fromOsm: false
+      });
+    }
+    // Merge live OSM bus stops (prefers exact OSM coords & adds any extra Weimar stops!)
+    for (const os of osmBusStops) {
+      const cleanName = (os.name || '').trim();
+      if (!cleanName || cleanName === 'OSM Bus Stop' || cleanName === 'OSM Platform') continue;
+      const key = cleanName.toLowerCase();
+      const existing = byNameBus.get(key);
+      if (existing) {
+        if (existing.lat === null || existing.lon === null) {
+          existing.lat = os.lat;
+          existing.lon = os.lon;
+        }
+        existing.fromOsm = true;
+      } else {
+        byNameBus.set(key, {
+          name: cleanName,
+          streetHint: cleanName,
+          lat: os.lat,
+          lon: os.lon,
+          fromOsm: true
+        });
+      }
+    }
+    busStopDb = Array.from(byNameBus.values())
+      .sort((a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base' }));
+
+    const byNameCar = new Map();
+    for (const item of SEED_CARRIAGE_STOPS) {
+      byNameCar.set(item.name.toLowerCase(), {
+        name: item.name,
+        streetHint: item.streetHint || item.name,
+        lat: Number.isFinite(item.lat) ? item.lat : null,
+        lon: Number.isFinite(item.lon) ? item.lon : null,
+        fromOsm: false
+      });
+    }
+    carriageStopDb = Array.from(byNameCar.values())
+      .sort((a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base' }));
+
+    populateDbDropdowns();
+  }
+
+  function currentStopDb() {
+    return activeRoute().routeType === 'carriage' ? carriageStopDb : busStopDb;
+  }
+
+  function populateDbDropdowns() {
+    const db = currentStopDb();
+    const filter = elInDbFilter.value.trim().toLowerCase();
+    const isCarriage = activeRoute().routeType === 'carriage';
+    elDbCount.textContent = `${db.length} ${isCarriage ? 'Orte' : 'Weimarer Haltestellen'}`;
+
+    // 1. Placement dropdown (filtered A-Z)
+    const prevVal = elSelDbStop.value;
+    elSelDbStop.innerHTML = '';
+    const optCustom = document.createElement('option');
+    optCustom.value = '__custom__';
+    optCustom.textContent = 'Freier Stopp';
+    elSelDbStop.appendChild(optCustom);
+
+    let matchCount = 0;
+    for (const entry of db) {
+      if (filter && !entry.name.toLowerCase().includes(filter) && !(entry.streetHint || '').toLowerCase().includes(filter)) {
+        continue;
+      }
+      const opt = document.createElement('option');
+      opt.value = entry.name;
+      opt.textContent = entry.name + (entry.lat === null ? ' (Position wählen)' : '');
+      elSelDbStop.appendChild(opt);
+      matchCount++;
+    }
+    if (filter && matchCount > 0) {
+      if (prevVal !== '__custom__' && [...elSelDbStop.options].some(option => option.value === prevVal)) {
+        elSelDbStop.value = prevVal;
+      } else {
+        elSelDbStop.selectedIndex = 1;
+      }
+    } else if (prevVal && [...elSelDbStop.options].some(option => option.value === prevVal)) {
+      elSelDbStop.value = prevVal;
+    }
+    byId('bPlaceDbStop').disabled = !!filter && matchCount === 0 && !elInNewCustomName.value.trim();
+
+    // 2. Selected stop inspector DB assign dropdown (always full A-Z)
+    elSelStopDbAssign.innerHTML = '';
+    const assignCustom = document.createElement('option');
+    assignCustom.value = '';
+    assignCustom.textContent = isCarriage ? 'Freier Name' : 'Freier Name';
+    elSelStopDbAssign.appendChild(assignCustom);
+
+    // For carriages, offer Landmarks first, then all Weimar Bus Stops too
+    if (isCarriage) {
+      const gLand = document.createElement('optgroup');
+      gLand.label = 'Kutschenziele';
+      for (const e of carriageStopDb) {
+        const o = document.createElement('option');
+        o.value = e.name;
+        o.textContent = e.name;
+        gLand.appendChild(o);
+      }
+      elSelStopDbAssign.appendChild(gLand);
+
+      const gBus = document.createElement('optgroup');
+      gBus.label = 'Bushaltestellen';
+      for (const e of busStopDb) {
+        const o = document.createElement('option');
+        o.value = e.name;
+        o.textContent = e.name + (e.fromOsm ? ' [OSM]' : '');
+        gBus.appendChild(o);
+      }
+      elSelStopDbAssign.appendChild(gBus);
+    } else {
+      for (const e of busStopDb) {
+        const o = document.createElement('option');
+        o.value = e.name;
+        o.textContent = e.name + (e.fromOsm ? ' [OSM]' : '');
+        elSelStopDbAssign.appendChild(o);
+      }
+    }
+
+    const sel = activeStops()[selIdx];
+    if (sel) {
+      elSelStopDbAssign.value = sel.stopDbName || '';
+    }
+  }
+
+  function findDbEntryByName(name) {
+    if (!name) return null;
+    const key = name.toLowerCase();
+    return currentStopDb().find(e => e.name.toLowerCase() === key)
+      || busStopDb.find(e => e.name.toLowerCase() === key)
+      || carriageStopDb.find(e => e.name.toLowerCase() === key)
+      || null;
+  }
+
+  // =========================================================================
+  // 8. COORDINATE TRANSFORMS & CAMERA
+  // =========================================================================
+  const worldToScreen = (wx, wz) => [
+    canvas.width / 2 + (wx - cam.x) * cam.scale,
+    canvas.height / 2 + (wz - cam.z) * cam.scale
+  ];
+  const screenToWorld = (sx, sy) => [
+    cam.x + (sx - canvas.width / 2) / cam.scale,
+    cam.z + (sy - canvas.height / 2) / cam.scale
+  ];
+
+  function fitRoute() {
+    const stops = activeStops();
+    const vehicle = vehicles[activeRouteIdx];
+    if (vehicle && !stops.length) {
+      const {lat,lon} = vehicleStart(vehicle);
+      centerOnLL(lat, lon, 1.15);
+      return;
+    }
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const s of vehicle ? [vehicleStart(vehicle),...stops] : vehicles.map(vehicleStart)) {
+      const [x, z] = llToXZ(s.lat, s.lon);
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+      minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
+      for (const w of s.waypoints || []) {
+        const [wx, wz] = llToXZ(w.lat, w.lon);
+        minX = Math.min(minX, wx); maxX = Math.max(maxX, wx);
+        minZ = Math.min(minZ, wz); maxZ = Math.max(maxZ, wz);
+      }
+    }
+    const padX = Math.max(80, (maxX - minX) * 0.25);
+    const padZ = Math.max(80, (maxZ - minZ) * 0.25);
+    const spanX = (maxX - minX) + padX * 2;
+    const spanZ = (maxZ - minZ) + padZ * 2;
+    const usableW = Math.max(80, canvas.width - 70);
+    const usableH = Math.max(80, canvas.height - 48);
+    cam.scale = Math.max(0.08, Math.min(3.5, Math.min(usableW / spanX, usableH / spanZ)));
+    cam.x = (minX + maxX) / 2;
+    cam.z = (minZ + maxZ) / 2;
+    draw();
+  }
+
+  function centerOnLL(lat, lon, scale) {
+    const [x, z] = llToXZ(lat, lon);
+    cam.scale = scale;
+    cam.x = x;
+    cam.z = z;
+    draw();
+  }
+
+  // =========================================================================
+  // 9. OSM FETCHING, INGESTION & DARK MAP TILE UNDERLAY
+  // =========================================================================
+  const DRIVABLE_HW = new Set([
+    'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified',
+    'residential', 'living_street', 'service', 'motorway_link', 'trunk_link',
+    'primary_link', 'secondary_link', 'tertiary_link', 'bus_guideway', 'road'
+  ]);
+  const PATH_HW = new Set(['pedestrian', 'footway', 'path', 'track', 'cycleway']);
+
+  // Optional slippy map tile underlay (keyless OpenStreetMap tiles, dark-inverted)
+  const tileCache = new Map(); // key "z/x/y" -> { img, loaded, failed }
+
+  function lonToTileX(lon, z) { return Math.floor(((lon + 180) / 360) * Math.pow(2, z)); }
+  function latToTileY(lat, z) {
+    const rad = lat * Math.PI / 180;
+    return Math.floor((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 * Math.pow(2, z));
+  }
+  function tileXToLon(x, z) { return (x / Math.pow(2, z)) * 360 - 180; }
+  function tileYToLat(y, z) {
+    const n = Math.PI - (2 * Math.PI * y) / Math.pow(2, z);
+    return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+  }
+
+  function getOrFetchTile(z, tx, ty) {
+    const key = `${z}/${tx}/${ty}`;
+    let entry = tileCache.get(key);
+    if (entry) return entry;
+    if (tileCache.size > 240) {
+      const firstKey = tileCache.keys().next().value;
+      tileCache.delete(firstKey);
+    }
+    const img = new Image();
+    entry = { img, loaded: false, failed: false };
+    tileCache.set(key, entry);
+    img.onload = () => { entry.loaded = true; draw(); };
+    img.onerror = () => { entry.failed = true; };
+    img.src = `https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`;
+    return entry;
+  }
+
+  function drawOsmTiles(w, h) {
+    if (!elCMapTiles.checked) return;
+    const metersPerPx = 1 / cam.scale;
+    const z = Math.max(12, Math.min(18, Math.round(Math.log2(98550 / metersPerPx))));
+    const maxT = Math.pow(2, z) - 1;
+
+    const [wx0, wz0] = screenToWorld(0, 0);
+    const [wx1, wz1] = screenToWorld(w, h);
+    const [latNorth, lonWest] = xzToLL(wx0, wz0);
+    const [latSouth, lonEast] = xzToLL(wx1, wz1);
+
+    const txMin = Math.max(0, Math.min(maxT, lonToTileX(lonWest, z)));
+    const txMax = Math.max(0, Math.min(maxT, lonToTileX(lonEast, z)));
+    const tyMin = Math.max(0, Math.min(maxT, latToTileY(latNorth, z)));
+    const tyMax = Math.max(0, Math.min(maxT, latToTileY(latSouth, z)));
+
+    if ((txMax - txMin + 1) * (tyMax - tyMin + 1) > 80) return;
+
+    for (let tx = txMin; tx <= txMax; tx++) {
+      for (let ty = tyMin; ty <= tyMax; ty++) {
+        const t = getOrFetchTile(z, tx, ty);
+        if (!t.loaded) continue;
+        const lat0 = tileYToLat(ty, z), lon0 = tileXToLon(tx, z);
+        const lat1 = tileYToLat(ty + 1, z), lon1 = tileXToLon(tx + 1, z);
+        const [x0, z0] = llToXZ(lat0, lon0);
+        const [x1, z1] = llToXZ(lat1, lon1);
+        const [sx0, sy0] = worldToScreen(x0, z0);
+        const [sx1, sy1] = worldToScreen(x1, z1);
+        ctx.save();
+        ctx.globalAlpha = osmRoads.length ? 0.25 : 0.45;
+        ctx.filter = 'invert(92%) hue-rotate(180deg) brightness(0.85) contrast(0.95)';
+        ctx.drawImage(t.img, sx0, sy0, sx1 - sx0 + 0.6, sy1 - sy0 + 0.6);
+        ctx.restore();
+      }
+    }
+  }
+
+  function extractWayPoints(el, nodeMap) {
+    const pts = [];
+    // Supports BOTH `out geom;` (el.geometry) AND `out body;>;out skel qt;` (el.nodes + nodeMap)
+    if (Array.isArray(el.geometry) && el.geometry.length >= 2) {
+      for (const g of el.geometry) {
+        if (g && Number.isFinite(g.lat) && Number.isFinite(g.lon)) {
+          pts.push(llToXZ(g.lat, g.lon));
+        }
+      }
+    } else if (Array.isArray(el.nodes) && el.nodes.length >= 2) {
+      for (const nid of el.nodes) {
+        const nd = nodeMap.get(nid);
+        if (nd && Number.isFinite(nd.lat) && Number.isFinite(nd.lon)) {
+          pts.push(llToXZ(nd.lat, nd.lon));
+        }
+      }
+    }
+    return pts;
+  }
+
+  function ingestOsm(data) {
+    const previousMap = { buildings: osmBuildings, roads: osmRoads, stops: osmBusStops };
+    if (!data || !Array.isArray(data.elements)) {
+      throw new Error('OSM-JSON benötigt eine elements-Liste.');
+    }
+    const nodeMap = new Map();
+    const wayPtsMap = new Map();
+    const bld = [];
+    const rds = [];
+    const bStops = [];
+
+    for (const el of data.elements) {
+      if (el.type === 'node' && Number.isFinite(el.lat) && Number.isFinite(el.lon)) {
+        nodeMap.set(el.id, el);
+        const t = el.tags || {};
+        if (t.highway === 'bus_stop' || t.public_transport === 'platform' || t.public_transport === 'stop_position') {
+          if (t.bus === 'no' || t.railway === 'station' || t.railway === 'tram_stop') continue;
+          const [x, z] = llToXZ(el.lat, el.lon);
+          bStops.push({
+            id: el.id,
+            name: t.name || t.ref || 'OSM Bus Stop',
+            lat: el.lat,
+            lon: el.lon,
+            x, z
+          });
+        }
+      }
+    }
+
+    for (const el of data.elements) {
+      if (el.type !== 'way') continue;
+      const t = el.tags || {};
+      const pts = extractWayPoints(el, nodeMap);
+      if (pts.length < 2) continue;
+      wayPtsMap.set(el.id, pts);
+
+      if (t.building) {
+        bld.push({ pts });
+      } else if (t.highway) {
+        const hw = t.highway;
+        if (DRIVABLE_HW.has(hw)) {
+          rds.push({ pts, hw, name: t.name || '', isPath: false });
+        } else if (PATH_HW.has(hw)) {
+          rds.push({ pts, hw, name: t.name || '', isPath: true });
+        }
+      } else if (t.public_transport === 'platform' && t.bus !== 'no' && t.railway !== 'platform') {
+        let sx = 0, sz = 0;
+        for (const p of pts) { sx += p[0]; sz += p[1]; }
+        const cx = sx / pts.length, cz = sz / pts.length;
+        const [lat, lon] = xzToLL(cx, cz);
+        bStops.push({ id: el.id, name: t.name || t.ref || 'OSM Platform', lat, lon, x: cx, z: cz });
+      }
+    }
+
+    // Also include relation multipolygon buildings (e.g. Stadtschloss, Atrium, Bauhaus buildings)
+    for (const el of data.elements) {
+      if (el.type !== 'relation' || !el.tags || !el.tags.building || !Array.isArray(el.members)) continue;
+      for (const m of el.members) {
+        if (m.role && m.role !== 'outer') continue;
+        if (Array.isArray(m.geometry) && m.geometry.length >= 3) {
+          const pts = m.geometry
+            .filter(g => g && Number.isFinite(g.lat) && Number.isFinite(g.lon))
+            .map(g => llToXZ(g.lat, g.lon));
+          if (pts.length >= 3) bld.push({ pts });
+        } else if (m.type === 'way' && wayPtsMap.has(m.ref)) {
+          bld.push({ pts: wayPtsMap.get(m.ref) });
+        }
+      }
+    }
+
+    osmBuildings = bld;
+    for (const road of rds) {
+      const xs = road.pts.map(point => point[0]);
+      const zs = road.pts.map(point => point[1]);
+      road.bounds = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
+    }
+    osmRoads = rds;
+    osmBusStops = bStops;
+    rebuildStopDatabases();
+    if (!rds.length && !bStops.length && !bld.length) {
+      osmBuildings = previousMap.buildings;
+      osmRoads = previousMap.roads;
+      osmBusStops = previousMap.stops;
+      rebuildStopDatabases();
+      throw new Error('Die Datei enthält keine nutzbaren Straßen, Haltestellen oder Gebäude.');
+    }
+    byId('cSnap').disabled = rds.length === 0;
+    setStatus(`Karte geladen · ${rds.length} Straßen und Wege · ${bld.length} Gebäude · ${bStops.length} OSM-Haltestellen${rds.length ? '' : ' · Straßenfang benötigt Straßendaten.'}`);
+    draw();
+  }
+
+  function getSelectedOverpassBbox() {
+    const area = elSelOsmArea.value;
+    if (area === 'belvedere') return '50.946,11.308,50.992,11.356';
+    if (area === 'view') {
+      const [wx0, wz0] = screenToWorld(0, 0);
+      const [wx1, wz1] = screenToWorld(canvas.width, canvas.height);
+      const [latN, lonW] = xzToLL(wx0, wz0);
+      const [latS, lonE] = xzToLL(wx1, wz1);
+      // Cap span to ~0.06 deg so Overpass won't choke if zoomed way out
+      const s = Math.max(latS, latN - 0.06);
+      const e = Math.min(lonE, lonW + 0.08);
+      return `${s.toFixed(4)},${lonW.toFixed(4)},${latN.toFixed(4)},${e.toFixed(4)}`;
+    }
+    // Fast Zentrum + Hauptbahnhof + Ilmpark (matches original routeedit speed)
+    return '50.970,11.308,50.992,11.348';
+  }
+
+  async function fetchOsm() {
+    if (onlineMapRequest) {
+      onlineMapRequest.abort();
+      return;
+    }
+    const request = new AbortController();
+    onlineMapRequest = request;
+    const button = byId('bOsm');
+    button.textContent = 'Abruf abbrechen';
+    const bbox = getSelectedOverpassBbox();
+    const query = `[out:json][timeout:12];(way["highway"](${bbox});node["highway"="bus_stop"](${bbox});node["public_transport"~"platform|stop_position"](${bbox}););out geom;`;
+    setStatus('OSM-Daten werden abgerufen. Du kannst währenddessen weiterarbeiten.');
+    try {
+      for (const url of OVERPASS_SERVERS) {
+        try {
+          const result = await fetch(url, {
+            method:'POST',
+            body:new URLSearchParams({data:query}),
+            signal:AbortSignal.any([request.signal, AbortSignal.timeout(14000)])
+          });
+          if (!result.ok) continue;
+          const data = await result.json();
+          if (request.signal.aborted) break;
+          ingestOsm(data);
+          return;
+        } catch (_error) {
+          if (request.signal.aborted) break;
+        }
+      }
+      setStatus(request.signal.aborted
+        ? 'Abruf abgebrochen. Die Karte bleibt verfügbar.'
+        : 'OSM ist gerade nicht erreichbar. Die Karte bleibt verfügbar. Du kannst eine OSM-JSON öffnen.');
+    } finally {
+      onlineMapRequest = null;
+      button.textContent = 'OSM online aktualisieren';
+    }
+  }
+
+  // =========================================================================
+  // 10. SNAPPING & GEOMETRY HELPERS
+  // =========================================================================
+  function snapPointToRoad(wx, wz, allowPaths) {
+    if (!osmRoads.length) return { x: wx, z: wz, roadName: '' };
+    let bestD2 = 18 * 18; // max 18 m snap radius
+    let bestX = wx, bestZ = wz, bestName = '';
+    for (const r of osmRoads) {
+      if (r.isPath && !allowPaths) continue;
+      const [left,top,right,bottom] = r.bounds;
+      if (wx < left-18 || wx > right+18 || wz < top-18 || wz > bottom+18) continue;
+      const pts = r.pts;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const ax = pts[i][0], az = pts[i][1];
+        const bx = pts[i + 1][0], bz = pts[i + 1][1];
+        const abx = bx - ax, abz = bz - az;
+        const len2 = abx * abx + abz * abz;
+        if (len2 < 1e-6) continue;
+        const t = Math.max(0, Math.min(1, ((wx - ax) * abx + (wz - az) * abz) / len2));
+        const px = ax + abx * t;
+        const pz = az + abz * t;
+        const d2 = (wx - px) * (wx - px) + (wz - pz) * (wz - pz);
+        if (d2 < bestD2) {
+          bestD2 = d2;
+          bestX = px; bestZ = pz; bestName = r.name || '';
+        }
+      }
+    }
+    return { x: bestX, z: bestZ, roadName: bestName };
+  }
+
+  function findNearestOsmBusStop(wx, wz, maxMeters = 35) {
+    let best = null, bestD2 = maxMeters * maxMeters;
+    for (const s of osmBusStops) {
+      const d2 = (s.x - wx) * (s.x - wx) + (s.z - wz) * (s.z - wz);
+      if (d2 < bestD2) {
+        bestD2 = d2;
+        best = s;
+      }
+    }
+    return best;
+  }
+
+  function autoOrientStop(idx) {
+    const r = activeRoute();
+    const stops = r.stops;
+    const s = stops[idx];
+    if (!s || stops.length < 2) return;
+    let targetLL = null;
+    if (s.waypoints.length > 0) {
+      targetLL = s.waypoints[0];
+    } else if (idx + 1 < stops.length) {
+      targetLL = stops[idx + 1];
+    } else if (r.closedLoop && stops.length > 1) {
+      targetLL = stops[0];
+    } else if (idx > 0) {
+      // Point along approach from previous stop
+      const [px, pz] = llToXZ(stops[idx - 1].lat, stops[idx - 1].lon);
+      const [cx, cz] = llToXZ(s.lat, s.lon);
+      const len = Math.hypot(cx - px, cz - pz);
+      if (len > 1e-3) {
+        s.dirX = +((cx - px) / len).toFixed(4);
+        s.dirZ = +((cz - pz) / len).toFixed(4);
+      }
+      return;
+    }
+    if (!targetLL) return;
+    const [cx, cz] = llToXZ(s.lat, s.lon);
+    const [tx, tz] = llToXZ(targetLL.lat, targetLL.lon);
+    const len = Math.hypot(tx - cx, tz - cz);
+    if (len > 1e-3) {
+      s.dirX = +((tx - cx) / len).toFixed(4);
+      s.dirZ = +((tz - cz) / len).toFixed(4);
+    }
+  }
+
+  // Insert steering node at the geometrically closest segment along the selected leg
+  function insertWaypointSmart(stopIdx, lat, lon) {
+    const r = activeRoute();
+    const stops = r.stops;
+    const s = stops[stopIdx];
+    if (!s) return;
+    const nextIdx = stopIdx + 1 < stops.length ? stopIdx + 1 : (r.closedLoop ? 0 : -1);
+    const [px, pz] = llToXZ(lat, lon);
+
+    if (nextIdx === -1 || s.waypoints.length === 0) {
+      s.waypoints.push({ lat, lon });
+      return s.waypoints.length - 1;
+    }
+
+    const chain = [
+      llToXZ(s.lat, s.lon),
+      ...s.waypoints.map(w => llToXZ(w.lat, w.lon)),
+      llToXZ(stops[nextIdx].lat, stops[nextIdx].lon)
+    ];
+
+    let bestSeg = s.waypoints.length;
+    let bestD2 = Infinity;
+    for (let i = 0; i < chain.length - 1; i++) {
+      const [ax, az] = chain[i];
+      const [bx, bz] = chain[i + 1];
+      const abx = bx - ax, abz = bz - az;
+      const len2 = abx * abx + abz * abz;
+      const t = len2 < 1e-6 ? 0 : Math.max(0, Math.min(1, ((px - ax) * abx + (pz - az) * abz) / len2));
+      const qx = ax + abx * t, qz = az + abz * t;
+      const d2 = (px - qx) * (px - qx) + (pz - qz) * (pz - qz);
+      if (d2 < bestD2) {
+        bestD2 = d2;
+        bestSeg = i;
+      }
+    }
+    s.waypoints.splice(bestSeg, 0, { lat, lon });
+    return bestSeg;
+  }
+
+  // =========================================================================
+  // 11. ADDING / EDITING STOPS & ROUTES
+  // =========================================================================
+  function resolveNewStopIdentity(osmHit = null) {
+    const customTyped = elInNewCustomName.value.trim();
+    const dbPick = elSelDbStop.value;
+    const suffix = elSelDirSuffix.value;
+
+    let baseName = '';
+    let dbName = '';
+    let streetHint = '';
+
+    if (customTyped) {
+      baseName = customTyped;
+      streetHint = customTyped;
+    } else if (osmHit && osmHit.name) {
+      baseName = osmHit.name;
+      dbName = osmHit.name;
+      streetHint = osmHit.name;
+    } else if (dbPick && dbPick !== '__custom__') {
+      baseName = dbPick;
+      dbName = dbPick;
+      const entry = findDbEntryByName(dbPick);
+      streetHint = (entry && entry.streetHint) || dbPick;
+    } else {
+      baseName = activeRoute().routeType === 'carriage'
+        ? `Kutschen-Halt ${activeStops().length + 1}`
+        : `Haltestelle ${activeStops().length + 1}`;
+    }
+
+    const displayName = suffix ? `${baseName} ${suffix}` : baseName;
+    return { displayName, dbName, streetHint };
+  }
+
+  function addStopAt(lat, lon, osmHit = null, explicitEntry = null, fixedDir = null) {
+    const r = activeRoute();
+    const stops = r.stops;
+    const vehicle = r.carriageId ? vehicles[activeRouteIdx] : null;
+    const start = vehicle && vehicleStart(vehicle);
+    if (start && !stops.length && Math.hypot(lat-start.lat,lon-start.lon) < 0.000001) {
+      setStatus('Hier ist bereits der Startpunkt. Setze den ersten Halt etwas weiter auf der Route.');
+      return;
+    }
+    pushUndo('Stopp setzen');
+    let displayName, dbName, streetHint;
+
+    if (explicitEntry) {
+      const suffix = elSelDirSuffix.value;
+      displayName = suffix ? `${explicitEntry.name} ${suffix}` : explicitEntry.name;
+      dbName = explicitEntry.name;
+      streetHint = explicitEntry.streetHint || explicitEntry.name;
+    } else {
+      const resolved = resolveNewStopIdentity(osmHit);
+      displayName = resolved.displayName;
+      dbName = resolved.dbName;
+      streetHint = resolved.streetHint;
+    }
+
+    const insertAt = (selIdx >= 0 && selIdx < stops.length) ? selIdx + 1 : stops.length;
+    const newStop = {
+      id: uniqueStopId(displayName),
+      name: displayName,
+      stopDbName: dbName,
+      lat: +lat.toFixed(7),
+      lon: +lon.toFixed(7),
+      dirX: fixedDir ? fixedDir.dirX : 0,
+      dirZ: fixedDir ? fixedDir.dirZ : 1,
+      streetHint,
+      leg: Math.floor(insertAt / 4) % 4,
+      waypoints: []
+    };
+    stops.splice(insertAt, 0, newStop);
+    if (vehicle) anchorCarriageRoute(r,vehicle);
+    selIdx = stops.indexOf(newStop);
+    if (!fixedDir) autoOrientStop(selIdx);
+    if (selIdx > 0) autoOrientStop(selIdx - 1);
+    elInNewCustomName.value = '';
+    elSelDbStop.value = '__custom__';
+    saveWorkspace();
+    syncUI();
+    draw();
+    setStatus(`Stopp hinzugefügt "${newStop.name}" (#${selIdx + 1}).`);
+  }
+
+  // =========================================================================
+  // 12. UI SYNCHRONIZATION
+  // =========================================================================
+  function setMode(nextMode) {
+    mode = activeRouteIdx < 0 || (nextMode === 'add_wp' && !canAddWaypoint()) ? 'select' : nextMode;
+    elMAddStop.disabled = activeRouteIdx < 0;
+    elMAddWp.disabled = activeStops().length < 2;
+    elMAddWp.title = elMAddWp.disabled ? 'Setze zuerst zwei Stopps.' : 'Wegpunkt für einen Routenabschnitt setzen';
+    const picker = byId('legPicker');
+    byId('legField').hidden = mode !== 'add_wp';
+    if (mode === 'add_wp') {
+      const current = activeStops();
+      const last = activeRoute().closedLoop ? current.length : current.length-1;
+      picker.replaceChildren(...current.slice(0,last).map((stop,index) =>
+        new Option(`${index+1}. ${stop.name} → ${nextStop(index).name}`, String(index))));
+      picker.value = String(selIdx);
+    }
+    for (const [tool, value] of [[elMSelect,'select'],[elMAddStop,'add_stop'],[elMAddWp,'add_wp']]) {
+      tool.setAttribute('aria-pressed', String(mode === value));
+    }
+    byId('mapHint').textContent = activeRouteIdx < 0 ? 'Wähle einen Fahrzeugstartpunkt auf der Karte oder in der Liste.' : ({
+      select: activeStops().length < 2 ? (activeRoute().carriageId ? 'Setze einen Halt. Der erste Abschnitt beginnt am Kutschenstart.' : 'Setze zwei Stopps, um einen Abschnitt mit Wegpunkten zu bearbeiten.') : 'Ziehe einen Stopp oder Wegpunkt. Ziehe die freie Karte zum Verschieben.',
+      add_stop:'Klicke oder tippe auf die Karte. Der Stopp wird nach dem ausgewählten Halt eingefügt.',
+      add_wp:`Setze einen Wegpunkt zwischen ${activeStops()[selIdx]?.name} und ${nextStop(selIdx)?.name}.`
+    })[mode];
+    elMSelect.classList.toggle('on', mode === 'select');
+    elMAddStop.classList.toggle('on', mode === 'add_stop');
+    elMAddWp.classList.toggle('on', mode === 'add_wp');
+    canvas.classList.toggle('crosshair', mode !== 'select');
+  }
+
+  function selectVehicle(index) {
+    if (index === activeRouteIdx) return;
+    activeRouteIdx = index;
+    selIdx = activeStops().length ? 0 : -1;
+    hoveredCarStand = null;
+    tooltip.style.display = 'none';
+    setMode('select');
+    populateDbDropdowns();
+    syncUI();
+    fitRoute();
+  }
+
+  function syncUI() {
+    const r = activeRoute();
+    const stops = r.stops;
+    const isCar = r.routeType === 'carriage';
+    const isOverview = activeRouteIdx === -1;
+    byId('bOverview').setAttribute('aria-pressed', String(isOverview));
+    byId('bOverview').classList.toggle('on', isOverview);
+    byId('vehicleList').hidden = !isOverview;
+    byId('vehicleRouteName').textContent = isOverview ? '' : r.routeName;
+    for (const id of ['routeOptions','stopSection','selBox']) byId(id).hidden = isOverview;
+    if (document.activeElement !== elInRouteName) elInRouteName.value = r.routeName;
+    elCLoop.checked = !!r.closedLoop;
+    byId('bDelRoute').disabled = isOverview || !stops.length;
+
+    const totalWps = stops.reduce((acc, s) => acc + s.waypoints.length, 0);
+    elRouteStats.textContent = `${stops.length} Stopps`;
+    elWpTotal.textContent = totalWps ? `${totalWps} Wegpunkte` : '';
+    byId('bExport').disabled = stops.length < 2;
+    byId('bCopy').disabled = stops.length < 2;
+    byId('bRevRoute').disabled = stops.length < 2 || (isCar && !r.closedLoop);
+
+    // Clamp selection
+    if (selIdx >= stops.length) selIdx = stops.length - 1;
+
+    // Stop list
+    const palette = isCar ? CARRIAGE_LEG_COLORS : BUS_LEG_COLORS;
+    elStopList.innerHTML = '';
+    if (!stops.length) {
+      const empty = document.createElement('div');
+      empty.className = 'hint';
+      empty.textContent = 'Noch keine Stopps. Wähle + Stopp und klicke auf die Karte.';
+      elStopList.appendChild(empty);
+    } else {
+      stops.forEach((s, i) => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.setAttribute('aria-pressed', String(i === selIdx));
+        row.className = 's-item' + (i === selIdx ? ' sel' : '');
+        const col = palette[(s.leg ?? i) % palette.length];
+        row.innerHTML = `
+          <span class="s-idx" style="background:${col}">${i + 1}</span>
+          <span class="s-nm"></span>
+          <span class="s-wp">${s.waypoints.length} WP</span>
+        `;
+        row.querySelector('.s-nm').textContent = s.name;
+        row.onclick = () => {
+          selIdx = i;
+          syncInspector();
+          syncStopListHighlight();
+          centerOnLL(s.lat, s.lon, cam.scale);
+        };
+        elStopList.appendChild(row);
+      });
+    }
+
+    syncInspector();
+  }
+
+  function syncStopListHighlight() {
+    const items = elStopList.querySelectorAll('.s-item');
+    items.forEach((el, i) => {
+      el.classList.toggle('sel', i === selIdx);
+      el.setAttribute('aria-pressed', String(i === selIdx));
+    });
+  }
+
+  function syncInspector() {
+    const stops = activeStops();
+    const s = stops[selIdx];
+    setMode(mode);
+    if (!s) {
+      elSelTitle.textContent = 'Kein Stopp ausgewählt';
+      elSelCoords.textContent = '';
+      elSelEditor.style.display = 'none';
+      elSelEmptyHint.style.display = 'block';
+      return;
+    }
+    elSelTitle.textContent = `Stopp ${selIdx + 1} bearbeiten`;
+    elSelCoords.textContent = `${s.lat.toFixed(6)}, ${s.lon.toFixed(6)}`;
+    elSelEditor.style.display = 'flex';
+    elSelEmptyHint.style.display = 'none';
+
+    elInStopName.value = s.name;
+    elInStopStreet.value = s.streetHint || '';
+    elInStopId.value = s.id || '';
+    elSelStopDbAssign.value = s.stopDbName || '';
+
+    const isStart = isCarriageStart(s);
+    byId('bMoveUp').disabled = selIdx <= 0 || isCarriageStart(stops[selIdx-1]);
+    byId('bMoveDown').disabled = isStart || selIdx >= stops.length - 1;
+    byId('bDelStop').disabled = isStart;
+    byId('bSnapOsmStop').disabled = isStart;
+    byId('bSnapCarStand').disabled = isStart;
+    elSelStopDbAssign.disabled = isStart;
+    elInStopId.disabled = isStart;
+    const list = byId('waypointList');
+    list.replaceChildren();
+    byId('bClearWp').disabled = !s.waypoints.length;
+    if (!s.waypoints.length) list.textContent = 'Keine Wegpunkte in diesem Abschnitt.';
+    s.waypoints.forEach((wp, index) => {
+      const row = document.createElement('div');
+      row.className = 'waypoint-row';
+      const locate = document.createElement('button');
+      locate.textContent = `Wegpunkt ${index + 1} zeigen`;
+      locate.onclick = () => centerOnLL(wp.lat, wp.lon, Math.max(cam.scale, 1));
+      const remove = document.createElement('button');
+      remove.textContent = 'Löschen';
+      remove.setAttribute('aria-label', `Wegpunkt ${index + 1} löschen`);
+      remove.onclick = () => deleteWaypoint(selIdx,index);
+      row.append(locate,remove);
+      list.append(row);
+    });
+  }
+
+  // =========================================================================
+  // 13. RENDERING
+  // =========================================================================
+  function resize() {
+    const bounds = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.round(bounds.width));
+    canvas.height = Math.max(1, Math.round(bounds.height));
+    draw();
+  }
+
+  function draw() {
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#0f141b';
+    ctx.fillRect(0, 0, w, h);
+
+    // 0. Exact-aligned dark OSM map tile underlay (instant map everywhere in Weimar)
+    drawOsmTiles(w, h);
+
+    // Subtle 100m grid
+    const gridStep = cam.scale > 1.2 ? 50 : (cam.scale > 0.35 ? 100 : 250);
+    const [wx0, wz0] = screenToWorld(0, 0);
+    const [wx1, wz1] = screenToWorld(w, h);
+    ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = Math.floor(wx0 / gridStep) * gridStep; x <= wx1; x += gridStep) {
+      const [sx] = worldToScreen(x, 0);
+      ctx.moveTo(sx, 0); ctx.lineTo(sx, h);
+    }
+    for (let z = Math.floor(wz0 / gridStep) * gridStep; z <= wz1; z += gridStep) {
+      const [, sy] = worldToScreen(0, z);
+      ctx.moveTo(0, sy); ctx.lineTo(w, sy);
+    }
+    ctx.stroke();
+
+    // 1. OSM Buildings
+    if (osmBuildings.length) {
+      ctx.fillStyle = '#1b2430';
+      ctx.strokeStyle = '#253244';
+      ctx.lineWidth = 1;
+      for (const b of osmBuildings) {
+        ctx.beginPath();
+        for (let i = 0; i < b.pts.length; i++) {
+          const [sx, sy] = worldToScreen(b.pts[i][0], b.pts[i][1]);
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.closePath();
+        ctx.fill();
+        if (cam.scale > 0.4) ctx.stroke();
+      }
+    }
+
+    const visibleRoads = osmRoads.filter(({bounds:[left,top,right,bottom]}) =>
+      right >= wx0 && left <= wx1 && bottom >= wz0 && top <= wz1);
+    // 2. OSM Park Paths & Pedestrian Ways (great for Carriage routes!)
+    if (osmRoads.length) {
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(116, 152, 130, 0.28)';
+      ctx.lineWidth = Math.max(1, 1.8 * cam.scale);
+      ctx.beginPath();
+      for (const r of visibleRoads) {
+        if (!r.isPath) continue;
+        for (let i = 0; i < r.pts.length; i++) {
+          const [sx, sy] = worldToScreen(r.pts[i][0], r.pts[i][1]);
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+      }
+      ctx.stroke();
+
+      // 3. OSM Drivable Roads
+      for (const r of visibleRoads) {
+        if (r.isPath) continue;
+        const major = r.hw === 'primary' || r.hw === 'secondary' || r.hw === 'tertiary' || r.hw === 'trunk';
+        ctx.strokeStyle = major ? '#3b4a5e' : '#2b3646';
+        ctx.lineWidth = Math.max(1.2, (major ? 6.5 : 4.2) * cam.scale);
+        ctx.beginPath();
+        for (let i = 0; i < r.pts.length; i++) {
+          const [sx, sy] = worldToScreen(r.pts[i][0], r.pts[i][1]);
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+      }
+    }
+
+    // 4. OSM Bus Stop Reference Nodes (cyan squares)
+    if (activeRouteIdx >= 0 && elCOsmStops.checked && osmBusStops.length) {
+      const sz = Math.max(4, Math.min(8, 3.2 * cam.scale + 2.5));
+      for (const os of osmBusStops) {
+        const [sx, sy] = worldToScreen(os.x, os.z);
+        if (sx < -20 || sx > w + 20 || sy < -20 || sy > h + 20) continue;
+        const isHov = hoveredOsmStop === os;
+        ctx.fillStyle = isHov ? '#ffffff' : '#22d3ee';
+        ctx.fillRect(sx - sz / 2, sy - sz / 2, sz, sz);
+        if (isHov) {
+          ctx.strokeStyle = '#22d3ee';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(sx - sz / 2 - 2, sy - sz / 2 - 2, sz + 4, sz + 4);
+        }
+      }
+    }
+
+    const [busX, busZ] = vehicleWorld(BUS_START);
+    const [busSX, busSY] = worldToScreen(busX,busZ);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(busSX-8,busSY-8,16,16);
+    ctx.fillStyle = '#14282a';
+    ctx.font = 'bold 10px system-ui,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('B', busSX, busSY);
+    // 4B. Parked Weimar Carriage Stands (exact 8 positions & headings from cars.js)
+    for (const cs of WEIMAR_CARRIAGE_STANDS) {
+      const [sx, sy] = worldToScreen(...vehicleWorld(cs));
+      if (sx < -40 || sx > w + 40 || sy < -40 || sy > h + 40) continue;
+      const isHov = hoveredCarStand === cs;
+      const isHorse = cs.carriageMode === 'horse';
+      const accent = isHorse ? '#f59e0b' : '#fb7185';
+
+      // Parked carriage footprint when zoomed in
+      if (cam.scale > 0.35) {
+        const bodyLen = cs.length * cam.scale;
+        const horseLen = isHorse ? 2.4 * cam.scale : 0;
+        const wid = cs.width * cam.scale;
+        const ang = Math.atan2(cs.dirZ, cs.dirX);
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(ang);
+        ctx.fillStyle = isHov ? 'rgba(245,158,11,0.38)' : 'rgba(245,158,11,0.20)';
+        ctx.strokeStyle = isHov ? '#ffffff' : accent;
+        ctx.lineWidth = isHov ? 2 : 1.4;
+        ctx.fillRect(-bodyLen / 2, -wid / 2, bodyLen, wid);
+        ctx.strokeRect(-bodyLen / 2, -wid / 2, bodyLen, wid);
+        if (isHorse) {
+          ctx.setLineDash([3, 2]);
+          ctx.strokeRect(bodyLen / 2, -wid * 0.42, horseLen, wid * 0.84);
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+      }
+
+      // Distinct amber/rose rounded square badge with "K"
+      const r = isHov ? 9.5 : 7.5;
+      ctx.fillStyle = isHov ? '#ffffff' : accent;
+      ctx.strokeStyle = '#0d1117';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(sx - r, sy - r, r * 2, r * 2, 3) : ctx.rect(sx - r, sy - r, r * 2, r * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#0d1117';
+      ctx.font = 'bold 9.5px system-ui,sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(isHorse ? '🐎' : 'K', sx, sy + 0.5);
+
+      if (isHov) {
+        const lbl = `${cs.locationName} (${cs.plate})`;
+        ctx.font = (isHov ? 'bold ' : '') + '10.5px system-ui,sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        const tx = sx + r + 5, ty = sy + 11;
+        const tw = ctx.measureText(lbl).width;
+        ctx.fillStyle = 'rgba(13,17,23,0.85)';
+        ctx.fillRect(tx - 3, ty - 7, tw + 6, 14);
+        ctx.fillStyle = isHov ? '#ffffff' : '#fcd34d';
+        ctx.fillText(lbl, tx, ty);
+      }
+    }
+
+    // 5. Active Route Legs, Steering Nodes & Stops
+    const r = activeRoute();
+    const stops = r.stops;
+    const isCar = r.routeType === 'carriage';
+    const palette = isCar ? CARRIAGE_LEG_COLORS : BUS_LEG_COLORS;
+
+    // Legs
+    for (let i = 0; i < stops.length; i++) {
+      const hasNext = (i + 1 < stops.length) || (r.closedLoop && stops.length > 1);
+      if (!hasNext) continue;
+      const s = stops[i];
+      const nxt = stops[(i + 1) % stops.length];
+      const col = palette[(s.leg ?? i) % palette.length];
+      const isSelLeg = (i === selIdx);
+
+      const pts = [
+        llToXZ(s.lat, s.lon),
+        ...s.waypoints.map(wp => llToXZ(wp.lat, wp.lon)),
+        llToXZ(nxt.lat, nxt.lon)
+      ];
+
+      ctx.strokeStyle = col;
+      ctx.lineWidth = isSelLeg ? 3.5 : 2.2;
+      ctx.globalAlpha = isSelLeg ? 1.0 : 0.78;
+      if (isCar) ctx.setLineDash([7, 4]); else ctx.setLineDash([]);
+      ctx.beginPath();
+      pts.forEach(([px, pz], idx) => {
+        const [sx, sy] = worldToScreen(px, pz);
+        if (idx === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+
+      // Direction chevrons along segments
+      for (let k = 0; k < pts.length - 1; k++) {
+        const [ax, az] = worldToScreen(pts[k][0], pts[k][1]);
+        const [bx, bz] = worldToScreen(pts[k + 1][0], pts[k + 1][1]);
+        const dist = Math.hypot(bx - ax, bz - az);
+        if (dist < 42) continue;
+        const mx = (ax + bx) / 2, my = (az + bz) / 2;
+        const ang = Math.atan2(bz - az, bx - ax);
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(ang);
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(5, 0);
+        ctx.lineTo(-4, -3.5);
+        ctx.lineTo(-4, 3.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Steering nodes (diamonds)
+    for (let i = 0; i < stops.length; i++) {
+      const s = stops[i];
+      const isSelLeg = (i === selIdx);
+      for (let j = 0; j < s.waypoints.length; j++) {
+        const [wx, wz] = llToXZ(s.waypoints[j].lat, s.waypoints[j].lon);
+        const [sx, sy] = worldToScreen(wx, wz);
+        const rad = isSelLeg ? 6.5 : 5;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = isSelLeg ? '#facc15' : '#ca8a04';
+        ctx.strokeStyle = '#0d1117';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(-rad / 1.4, -rad / 1.4, rad * 1.4, rad * 1.4);
+        ctx.strokeRect(-rad / 1.4, -rad / 1.4, rad * 1.4, rad * 1.4);
+        ctx.restore();
+      }
+    }
+
+    // Vehicle footprints & Stop circles
+    for (let i = 0; i < stops.length; i++) {
+      const s = stops[i];
+      const [wx, wz] = llToXZ(s.lat, s.lon);
+      const [sx, sy] = worldToScreen(wx, wz);
+      const col = palette[(s.leg ?? i) % palette.length];
+      const isSel = (i === selIdx);
+
+      // Vehicle footprint (Bus: 12.0m x 2.55m | Carriage + horses: 5.8m x 1.85m)
+      if (cam.scale > 0.32) {
+        const vehLen = (isCar ? 5.8 : 12.0) * cam.scale;
+        const vehWid = (isCar ? 1.85 : 2.55) * cam.scale;
+        const ang = Math.atan2(s.dirZ, s.dirX);
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(ang);
+        ctx.fillStyle = isSel ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.10)';
+        ctx.strokeStyle = isSel ? '#ffffff' : col;
+        ctx.lineWidth = isSel ? 1.6 : 1;
+        ctx.fillRect(-vehLen / 2, -vehWid / 2, vehLen, vehWid);
+        ctx.strokeRect(-vehLen / 2, -vehWid / 2, vehLen, vehWid);
+        if (isCar) {
+          // Subtle divider between horses (front) and carriage body (rear)
+          ctx.beginPath();
+          ctx.moveTo(vehLen * 0.05, -vehWid / 2);
+          ctx.lineTo(vehLen * 0.05, vehWid / 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Heading handle arrow
+      const arrowLen = isSel ? 30 : 20;
+      const ax = sx + s.dirX * arrowLen;
+      const ay = sy + s.dirZ * arrowLen;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = isSel ? 2.4 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ax, ay);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ax, ay, isSel ? 4.2 : 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Numbered stop circle
+      const rPx = isSel ? 12 : 9.5;
+      ctx.fillStyle = col;
+      ctx.strokeStyle = isSel ? '#ffffff' : '#0d1117';
+      ctx.lineWidth = isSel ? 2.6 : 1.8;
+      ctx.beginPath();
+      ctx.arc(sx, sy, rPx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#0d1117';
+      ctx.font = 'bold 10.5px system-ui,sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(i + 1), sx, sy + 0.5);
+
+      // Stop label when zoomed in or selected
+      if (isSel || cam.scale > 0.85) {
+        ctx.font = (isSel ? 'bold ' : '') + '11px system-ui,sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        const tx = sx + rPx + 5;
+        const ty = sy - 10;
+        const tw = ctx.measureText(s.name).width;
+        ctx.fillStyle = 'rgba(13,17,23,0.82)';
+        ctx.fillRect(tx - 3, ty - 7, tw + 6, 14);
+        ctx.fillStyle = isSel ? '#ffffff' : '#d0d7de';
+        ctx.fillText(s.name, tx, ty);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 14. HIT TESTING & CANVAS INTERACTION
+  // =========================================================================
+  function hitTest(sx, sy) {
+    const stops = activeStops();
+    // 1. Heading arrow handle (highest priority for selected stop)
+    const selectedVehicle = vehicles[activeRouteIdx];
+    if (selectedVehicle && mode === 'select') {
+      const [cx,cy] = worldToScreen(...vehicleWorld(selectedVehicle));
+      if (Math.hypot(sx-cx,sy-cy) <= 8) return selectedVehicle === BUS_START
+        ? {kind:'bus_start'} : {kind:'car_stand', carStand:selectedVehicle};
+    }
+    if (selIdx >= 0 && stops[selIdx]) {
+      const s = stops[selIdx];
+      const [wx, wz] = llToXZ(s.lat, s.lon);
+      const [cx, cy] = worldToScreen(wx, wz);
+      const ax = cx + s.dirX * 30, ay = cy + s.dirZ * 30;
+      if (Math.hypot(sx - ax, sy - ay) <= 10) return { kind: 'dir', stopIdx: selIdx };
+    }
+    // 2. Stop circles
+    for (let i = stops.length - 1; i >= 0; i--) {
+      const [wx, wz] = llToXZ(stops[i].lat, stops[i].lon);
+      const [cx, cy] = worldToScreen(wx, wz);
+      if (Math.hypot(sx - cx, sy - cy) <= 13) return { kind: 'stop', stopIdx: i };
+    }
+    // 3. Steering node diamonds
+    for (let i = 0; i < stops.length; i++) {
+      const wps = stops[i].waypoints;
+      for (let j = 0; j < wps.length; j++) {
+        const [wx, wz] = llToXZ(wps[j].lat, wps[j].lon);
+        const [cx, cy] = worldToScreen(wx, wz);
+        if (Math.hypot(sx - cx, sy - cy) <= 10) return { kind: 'wp', stopIdx: i, wpIdx: j };
+      }
+    }
+    const [busX,busZ] = vehicleWorld(BUS_START);
+    const [busSX,busSY] = worldToScreen(busX,busZ);
+    if (Math.hypot(sx-busSX,sy-busSY) <= 11) return {kind:'bus_start'};
+    // 4. Parked Weimar carriage stands
+    for (const cs of WEIMAR_CARRIAGE_STANDS) {
+      const [cx, cy] = worldToScreen(...vehicleWorld(cs));
+      if (Math.hypot(sx - cx, sy - cy) <= 11) return { kind: 'car_stand', carStand: cs };
+    }
+    // 5. Cyan OSM bus stop reference square
+    if (activeRouteIdx >= 0 && elCOsmStops.checked) {
+      for (const os of osmBusStops) {
+        const [cx, cy] = worldToScreen(os.x, os.z);
+        if (Math.hypot(sx - cx, sy - cy) <= 9) return { kind: 'osm_stop', osmStop: os };
+      }
+    }
+    return null;
+  }
+
+  const pointerPosition = e => {
+    const bounds = canvas.getBoundingClientRect();
+    return [e.clientX - bounds.left, e.clientY - bounds.top];
+  };
+
+  function deleteWaypoint(stopIndex, pointIndex) {
+    pushUndo('Wegpunkt löschen');
+    activeStops()[stopIndex].waypoints.splice(pointIndex,1);
+    saveWorkspace();
+    syncUI();
+    draw();
+    setStatus('Wegpunkt gelöscht.');
+  }
+
+  canvas.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    const hit = hitTest(...pointerPosition(e));
+    if (hit?.kind === 'wp') deleteWaypoint(hit.stopIdx, hit.wpIdx);
+  });
+
+  canvas.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || !e.isPrimary || drag) return;
+    const [sx,sy] = pointerPosition(e);
+    const [wx, wz] = screenToWorld(sx, sy);
+    const hit = hitTest(sx, sy);
+    if (mode === 'select' && !e.shiftKey && (hit?.kind === 'car_stand' || hit?.kind === 'bus_start')) {
+      const vehicle = hit.kind === 'bus_start' ? BUS_START : hit.carStand;
+      const index = vehicles.indexOf(vehicle);
+      if (index !== activeRouteIdx) {
+        selectVehicle(index);
+      } else {
+        const [x,z] = vehicleWorld(vehicle);
+        canvas.setPointerCapture(e.pointerId);
+        drag = {
+          kind:'vehicle', index, startX:sx, startY:sy, offsetX:x-wx, offsetZ:z-wz,
+          snapshot:captureSnapshot('Fahrzeugstart verschieben'), moved:false
+        };
+        canvas.classList.add('grabbing');
+      }
+      return;
+    }
+
+    // Shift+Click OR + Steering Node mode -> add plain steering node
+    if (e.shiftKey || mode === 'add_wp') {
+      if (!canAddWaypoint()) {
+        setStatus('Wähle einen Stopp mit einem folgenden Halt, um Wegpunkte zu setzen.');
+        return;
+      }
+      let px = wx, pz = wz;
+      if (elCSnap.checked) {
+        const sn = snapPointToRoad(px, pz, activeRoute().routeType === 'carriage');
+        px = sn.x; pz = sn.z;
+      }
+      const [lat, lon] = xzToLL(px, pz);
+      pushUndo('Wegpunkt setzen');
+      insertWaypointSmart(selIdx, +lat.toFixed(7), +lon.toFixed(7));
+      saveWorkspace();
+      syncUI();
+      draw();
+      setStatus(`Wegpunkt nach ${activeStops()[selIdx].name} gesetzt.`);
+      return;
+    }
+
+    // + Add Stop mode -> place named stop (snaps to carriage stand or cyan OSM bus stop if clicked!)
+    if (mode === 'add_stop') {
+      if (hit && hit.kind === 'car_stand') {
+        const cs = hit.carStand;
+        addStopAt(
+          vehicleStart(cs).lat, vehicleStart(cs).lon, null,
+          { name: cs.locationName, streetHint: cs.streetHint },
+          { dirX: cs.dirX, dirZ: cs.dirZ }
+        );
+      } else if (hit && hit.kind === 'osm_stop') {
+        addStopAt(hit.osmStop.lat, hit.osmStop.lon, hit.osmStop);
+      } else {
+        let px = wx, pz = wz;
+        let snappedStreet = '';
+        if (elCSnap.checked) {
+          const sn = snapPointToRoad(px, pz, activeRoute().routeType === 'carriage');
+          px = sn.x; pz = sn.z; snappedStreet = sn.roadName;
+        }
+        const [lat, lon] = xzToLL(px, pz);
+        addStopAt(lat, lon, snappedStreet ? { name: '' } : null);
+        if (snappedStreet && activeStops()[selIdx] && !activeStops()[selIdx].streetHint) {
+          activeStops()[selIdx].streetHint = snappedStreet;
+          saveWorkspace();
+          syncInspector();
+        }
+      }
+      return;
+    }
+
+    // Select / Move mode
+    canvas.setPointerCapture(e.pointerId);
+    if (hit && hit.kind === 'dir') {
+      drag = { kind: 'dir', startX:sx, startY:sy, stopIdx: hit.stopIdx, snapshot: captureSnapshot('Fahrtrichtung drehen'), moved: false };
+      return;
+    }
+    if (hit?.kind === 'stop' && isCarriageStart(activeStops()[hit.stopIdx])) return;
+    if (hit && hit.kind === 'stop') {
+      selIdx = hit.stopIdx;
+      drag = { kind: 'stop', startX:sx, startY:sy, stopIdx: hit.stopIdx, snapshot: captureSnapshot('Stopp verschieben'), moved: false };
+      syncInspector();
+      syncStopListHighlight();
+      draw();
+      return;
+    }
+    if (hit && hit.kind === 'wp') {
+      selIdx = hit.stopIdx;
+      drag = { kind: 'wp', startX:sx, startY:sy, stopIdx: hit.stopIdx, wpIdx: hit.wpIdx, snapshot: captureSnapshot('Wegpunkt verschieben'), moved: false };
+      syncInspector();
+      syncStopListHighlight();
+      draw();
+      return;
+    }
+    // Pan
+    drag = { kind: 'pan', startX: sx, startY: sy, camX: cam.x, camZ: cam.z };
+    canvas.classList.add('grabbing');
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!e.isPrimary) return;
+    const [sx,sy] = pointerPosition(e);
+    const [wx, wz] = screenToWorld(sx, sy);
+    lastMouseWorld = { x: wx, z: wz };
+
+    if (!drag) {
+      const hit = hitTest(sx, sy);
+      const nextOsm = (hit && hit.kind === 'osm_stop') ? hit.osmStop : null;
+      const nextCar = (hit && hit.kind === 'car_stand') ? hit.carStand : null;
+      if (nextOsm !== hoveredOsmStop || nextCar !== hoveredCarStand) {
+        hoveredOsmStop = nextOsm;
+        hoveredCarStand = nextCar;
+        draw();
+      }
+      if (hoveredCarStand) {
+        const cs = hoveredCarStand;
+        const modeLabel = cs.carriageMode === 'horse' ? 'Pferdekutsche' : 'E-Kutsche';
+        const {lat,lon} = vehicleStart(cs);
+        tooltip.style.display = 'block';
+        tooltip.style.left = Math.min(e.clientX + 14, innerWidth - 250) + 'px';
+        tooltip.style.top = Math.min(e.clientY + 14, innerHeight - 100) + 'px';
+        tooltip.textContent = `Kutschenstand: ${cs.locationName}\n${cs.name} (${modeLabel} · ${cs.plate})\n${Number(lat).toFixed(6)}, ${Number(lon).toFixed(6)}` +
+          (mode === 'add_stop' ? '\n(Click to add stop at carriage stand)' : '');
+      } else if (hoveredOsmStop) {
+        tooltip.style.display = 'block';
+        tooltip.style.left = Math.min(e.clientX + 14, innerWidth - 250) + 'px';
+        tooltip.style.top = Math.min(e.clientY + 14, innerHeight - 100) + 'px';
+        tooltip.textContent = `OSM-Haltestelle: ${hoveredOsmStop.name}\n${hoveredOsmStop.lat.toFixed(6)}, ${hoveredOsmStop.lon.toFixed(6)}` +
+          (mode === 'add_stop' ? '\n(Click to add stop here)' : '');
+      } else {
+        tooltip.style.display = 'none';
+      }
+      return;
+    }
+
+    tooltip.style.display = 'none';
+    const allowPaths = activeRoute().routeType === 'carriage';
+    if (drag.kind !== 'pan' && !drag.moved && Math.hypot(sx-drag.startX, sy-drag.startY) < 3) return;
+
+    if (drag.kind === 'pan') {
+      cam.x = drag.camX - (sx - drag.startX) / cam.scale;
+      cam.z = drag.camZ - (sy - drag.startY) / cam.scale;
+      draw();
+    } else if (drag.kind === 'vehicle') {
+      const [lat,lon] = xzToLL(wx+drag.offsetX, wz+drag.offsetZ);
+      if (!validPoint({lat,lon})) return;
+      const route = routes[drag.index];
+      route.startPosition = {lat:+lat.toFixed(7),lon:+lon.toFixed(7)};
+      if (isCarriageStart(route.stops[0])) {
+        Object.assign(route.stops[0],route.startPosition);
+        autoOrientStop(0);
+      }
+      drag.moved = true;
+      draw();
+    } else if (drag.kind === 'stop') {
+      const s = activeStops()[drag.stopIdx];
+      let px = wx, pz = wz;
+      if (elCSnap.checked) {
+        const sn = snapPointToRoad(px, pz, allowPaths);
+        px = sn.x; pz = sn.z;
+        if (sn.roadName && !s.streetHint) s.streetHint = sn.roadName;
+      }
+      const [lat, lon] = xzToLL(px, pz);
+      s.lat = +lat.toFixed(7);
+      s.lon = +lon.toFixed(7);
+      drag.moved = true;
+      elSelCoords.textContent = `${s.lat.toFixed(6)}, ${s.lon.toFixed(6)}`;
+      draw();
+    } else if (drag.kind === 'dir') {
+      const s = activeStops()[drag.stopIdx];
+      const [cx, cz] = llToXZ(s.lat, s.lon);
+      const dx = wx - cx, dz = wz - cz;
+      const len = Math.hypot(dx, dz);
+      if (len > 0.5) {
+        s.dirX = +(dx / len).toFixed(4);
+        s.dirZ = +(dz / len).toFixed(4);
+        drag.moved = true;
+        draw();
+      }
+    } else if (drag.kind === 'wp') {
+      const wp = activeStops()[drag.stopIdx].waypoints[drag.wpIdx];
+      let px = wx, pz = wz;
+      if (elCSnap.checked) {
+        const sn = snapPointToRoad(px, pz, allowPaths);
+        px = sn.x; pz = sn.z;
+      }
+      const [lat, lon] = xzToLL(px, pz);
+      wp.lat = +lat.toFixed(7);
+      wp.lon = +lon.toFixed(7);
+      drag.moved = true;
+      draw();
+    }
+  });
+
+  function endDrag() {
+    if (!drag) return;
+    if (drag.kind !== 'pan' && drag.moved) {
+      pushUndo(drag.snapshot.label, drag.snapshot);
+      saveWorkspace();
+      syncInspector();
+    }
+    drag = null;
+    canvas.classList.remove('grabbing');
+  }
+
+  for (const name of ['pointerup','pointercancel','lostpointercapture']) {
+    canvas.addEventListener(name, endDrag);
+  }
+  canvas.addEventListener('pointerleave', () => {
+    if (drag) return;
+    tooltip.style.display = 'none';
+    hoveredOsmStop = hoveredCarStand = null;
+    draw();
+  });
+
+  function zoomMap(factor, sx = canvas.width/2, sy = canvas.height/2) {
+    const [wx,wz] = screenToWorld(sx,sy);
+    cam.scale = Math.max(0.06, Math.min(8, cam.scale*factor));
+    const [afterX,afterZ] = screenToWorld(sx,sy);
+    cam.x += wx-afterX;
+    cam.z += wz-afterZ;
+    draw();
+  }
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoomMap(e.deltaY < 0 ? 1.16 : 1/1.16, ...pointerPosition(e));
+  }, {passive:false});
+
+  // =========================================================================
+  // 15. EXPORT & IMPORT (100% compatible with cars.js & Weimar 3D v1 schema)
+  // =========================================================================
+  function buildSingleRouteExport(r) {
+    return {
+      version: 1,
+      uid: r.uid,
+      routeType: r.routeType,
+      carriageId: r.carriageId,
+      startPosition: r.carriageId && r.stops.length ? {lat:r.stops[0].lat,lon:r.stops[0].lon} : r.startPosition,
+      routeName: r.routeName,
+      closedLoop: !!r.closedLoop,
+      stops: r.stops.map(s => ({
+        id: s.id,
+        name: s.name,
+        stopDbName: s.stopDbName || '',
+        lat: +Number(s.lat).toFixed(7),
+        lon: +Number(s.lon).toFixed(7),
+        dirX: +Number(s.dirX).toFixed(4),
+        dirZ: +Number(s.dirZ).toFixed(4),
+        streetHint: s.streetHint || '',
+        dest: s.dest, npcs: s.npcs, wheelchair: s.wheelchair,
+        leg: s.leg,
+        waypointsToNext: (s.waypoints || []).map(w => ({
+          lat: +Number(w.lat).toFixed(7),
+          lon: +Number(w.lon).toFixed(7)
+        }))
+      }))
+    };
+  }
+
+  function downloadJson(obj, filename) {
+    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function importRoutePayload(data) {
+    const items = Array.isArray(data?.routes) ? data.routes :
+      [Array.isArray(data) ? {stops:data} : data];
+    if (!items.length || items.some(route => !Array.isArray(route?.stops) ||
+        route.stops.some(stop => !validPoint(stop) || [stop.waypoints,stop.waypointsToNext]
+          .some(points => points !== undefined && (!Array.isArray(points) || !points.every(validPoint)))))) {
+      throw new Error('Die Datei enthält ungültige Routendaten oder Koordinaten.');
+    }
+    if (!Array.isArray(data?.routes) && items[0].stops.length < 2) throw new Error('Eine Route braucht mindestens zwei Stopps.');
+    const updates = new Map();
+    for (const route of items) {
+      let index;
+      if (route.carriageId !== undefined) {
+        index = vehicles.findIndex(vehicle => vehicle.id === route.carriageId);
+        if (index < 1) throw new Error('Unbekannte Kutsche in der JSON-Datei.');
+      } else if (items.length === 1 && (route.routeType === 'carriage' ||
+          (route.routeType !== 'bus' && activeRoute().carriageId))) {
+        if (!activeRoute().carriageId) throw new Error('Wähle die Kutsche, der diese Route zugeordnet werden soll.');
+        index = activeRouteIdx;
+      } else if (route.routeType !== 'carriage') {
+        index = 0;
+      } else {
+        continue; // An old shared carriage tour is never assigned to multiple vehicles.
+      }
+      if (updates.has(index)) throw new Error('Die Datei enthält mehrere Routen für dasselbe Fahrzeug.');
+      const current = routes[index];
+      updates.set(index, normalizeRoute({ ...current, ...route, uid:current.uid,
+        routeType:current.routeType, carriageId:current.carriageId }));
+    }
+    if (!updates.size) throw new Error('Wähle eine Kutsche und importiere ihre Route einzeln.');
+    pushUndo('JSON importieren');
+    for (const [index,route] of updates) routes[index] = route;
+    activeRouteIdx = updates.keys().next().value;
+    selIdx = activeStops().length ? 0 : -1;
+    setMode('select');
+    saveWorkspace();
+    populateDbDropdowns();
+    syncUI();
+    fitRoute();
+    setStatus(`${updates.size} Route(n) zugeordnet.`);
+  }
+
+  // =========================================================================
+  // 16. EVENT HANDLERS
+  // =========================================================================
+  byId('bImport').onclick = () => byId('fImp').click();
+  byId('bOsmFile').onclick = () => byId('fOsm').click();
+  byId('zoomIn').onclick = () => zoomMap(1.35);
+  byId('zoomOut').onclick = () => zoomMap(1/1.35);
+  elBUndo.onclick = undo;
+  elBRedo.onclick = redo;
+
+  document.getElementById('bOsm').onclick = fetchOsm;
+  document.getElementById('fOsm').onchange = (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try { const data = JSON.parse(reader.result); onlineMapRequest?.abort(); ingestOsm(data); }
+      catch (err) { setStatus('OSM-Import fehlgeschlagen: ' + err.message); }
+    };
+    reader.readAsText(f);
+    e.target.value = '';
+  };
+  document.getElementById('bFit').onclick = fitRoute;
+  document.getElementById('bGp').onclick = () => centerOnLL(50.9815, 11.3252, 1.5);
+  document.getElementById('bBelv').onclick = () => centerOnLL(50.9491, 11.3489, 1.15);
+
+  byId('bOverview').onclick = () => selectVehicle(-1);
+  vehicles.forEach((vehicle,index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = vehicle.locationName;
+    button.onclick = () => selectVehicle(index);
+    byId('vehicleList').append(button);
+  });
+
+  // Coalesce text-input undo snapshots per focus session
+  [elInRouteName, elInStopName, elInStopStreet].forEach(inp => {
+    inp.addEventListener('focus', () => { textEditUndoPushed = false; });
+    inp.addEventListener('blur', () => { textEditUndoPushed = false; });
+  });
+
+  elInRouteName.oninput = () => {
+    if (!textEditUndoPushed) { pushUndo('Route umbenennen'); textEditUndoPushed = true; }
+    activeRoute().routeName = elInRouteName.value.trim() || 'Unbenannte Route';
+    saveWorkspace();
+    byId('vehicleRouteName').textContent = activeRoute().routeName;
+  };
+
+  elCLoop.onchange = () => {
+    pushUndo('Rundkurs ändern');
+    activeRoute().closedLoop = elCLoop.checked;
+    saveWorkspace();
+    syncInspector();
+    draw();
+  };
+
+  elCOsmStops.onchange = draw;
+  elCMapTiles.onchange = draw;
+
+  document.getElementById('bRevRoute').onclick = () => {
+    const stops = activeStops();
+    if (stops.length < 2) return;
+    pushUndo('Route umkehren');
+    const outgoing = stops.map(stop => stop.waypoints);
+    const loop = activeRoute().closedLoop;
+    stops.reverse();
+    stops.forEach((stop, index) => {
+      const previousIndex = stops.length - 2 - index;
+      stop.waypoints = previousIndex >= 0 ? outgoing[previousIndex].slice().reverse()
+        : loop ? outgoing.at(-1).slice().reverse() : [];
+    });
+    if (loop && activeRoute().carriageId) stops.unshift(stops.pop());
+    stops.forEach((_stop, index) => autoOrientStop(index));
+    selIdx = 0;
+    saveWorkspace();
+    syncUI();
+    draw();
+    setStatus('Route und Wegpunkte umgekehrt.');
+  };
+
+  byId('bDelRoute').onclick = () => {
+    if (activeRouteIdx < 0 || !activeStops().length) return;
+    pushUndo('Route leeren');
+    activeRoute().stops = [];
+    selIdx = -1;
+    saveWorkspace();
+    syncUI();
+    draw();
+    setStatus('Route geleert.');
+  };
+
+  // Mode buttons
+  elMSelect.onclick = () => setMode('select');
+  elMAddStop.onclick = () => setMode('add_stop');
+  elMAddWp.onclick = () => {
+    if (activeStops().length < 2) return;
+    if (!canAddWaypoint()) {
+      selIdx = Math.max(0, activeStops().length-2);
+      syncStopListHighlight();
+    }
+    setMode('add_wp');
+    syncInspector();
+    draw();
+  };
+  byId('legPicker').onchange = e => {
+    selIdx = Number(e.target.value);
+    syncInspector();
+    syncStopListHighlight();
+    draw();
+  };
+
+  // Weimar stop DB filter & quick-add button
+  elInDbFilter.oninput = populateDbDropdowns;
+  elInNewCustomName.oninput = populateDbDropdowns;
+
+  document.getElementById('bPlaceDbStop').onclick = () => {
+    const pick = elSelDbStop.value;
+    const customName = elInNewCustomName.value.trim();
+    if (customName) {
+      const [lat, lon] = xzToLL(cam.x, cam.z);
+      addStopAt(lat, lon);
+      return;
+    }
+    if (!pick || pick === '__custom__') {
+      const [lat, lon] = xzToLL(cam.x, cam.z);
+      addStopAt(lat, lon);
+      return;
+    }
+    const entry = findDbEntryByName(pick);
+    if (entry && Number.isFinite(entry.lat) && Number.isFinite(entry.lon)) {
+      addStopAt(entry.lat, entry.lon, null, entry);
+      centerOnLL(entry.lat, entry.lon, Math.max(cam.scale, 1.15));
+    } else {
+      setMode('add_stop');
+      setStatus(`Für „${pick}“ fehlen Koordinaten. Setze den Ort auf der Karte.`);
+    }
+  };
+
+  document.getElementById('bClearWp').onclick = () => {
+    const s = activeStops()[selIdx];
+    if (!s || !s.waypoints.length) return;
+    pushUndo('Abschnitt leeren');
+    s.waypoints = [];
+    saveWorkspace();
+    syncUI();
+    draw();
+    setStatus(`Wegpunkte gelöscht auf Abschnitt #${selIdx + 1}.`);
+  };
+
+  // Inspector bindings
+  elSelStopDbAssign.onchange = () => {
+    const s = activeStops()[selIdx];
+    if (!s) return;
+    pushUndo('Ortsnamen übernehmen');
+    const picked = elSelStopDbAssign.value;
+    s.stopDbName = picked;
+    if (picked) {
+      const suffix = elSelDirSuffix.value;
+      s.name = suffix ? `${picked} ${suffix}` : picked;
+      const entry = findDbEntryByName(picked);
+      if (entry && entry.streetHint) s.streetHint = entry.streetHint;
+      s.id = uniqueStopId(s.name, selIdx);
+    }
+    saveWorkspace();
+    syncUI();
+    draw();
+  };
+
+  elInStopName.oninput = () => {
+    const s = activeStops()[selIdx];
+    if (!s) return;
+    if (!textEditUndoPushed) { pushUndo('Stopp umbenennen'); textEditUndoPushed = true; }
+    s.name = elInStopName.value;
+    saveWorkspace();
+    const row = elStopList.children[selIdx];
+    if (row) row.querySelector('.s-nm').textContent = s.name;
+    draw();
+  };
+
+  elInStopStreet.oninput = () => {
+    const s = activeStops()[selIdx];
+    if (!s) return;
+    if (!textEditUndoPushed) { pushUndo('Straßenhinweis bearbeiten'); textEditUndoPushed = true; }
+    s.streetHint = elInStopStreet.value;
+    saveWorkspace();
+  };
+
+  elInStopId.onchange = () => {
+    const s = activeStops()[selIdx];
+    if (!s) return;
+    pushUndo('Stopp-ID bearbeiten');
+    s.id = uniqueStopId(elInStopId.value, selIdx);
+    elInStopId.value = s.id;
+    saveWorkspace();
+  };
+
+  document.getElementById('bMoveUp').onclick = () => {
+    const stops = activeStops();
+    if (selIdx <= 0) return;
+    pushUndo('Stopp verschieben up');
+    const [item] = stops.splice(selIdx, 1);
+    stops.splice(selIdx - 1, 0, item);
+    selIdx--;
+    saveWorkspace();
+    syncUI();
+    draw();
+  };
+
+  document.getElementById('bMoveDown').onclick = () => {
+    const stops = activeStops();
+    if (selIdx < 0 || selIdx >= stops.length - 1) return;
+    pushUndo('Stopp verschieben down');
+    const [item] = stops.splice(selIdx, 1);
+    stops.splice(selIdx + 1, 0, item);
+    selIdx++;
+    saveWorkspace();
+    syncUI();
+    draw();
+  };
+
+  document.getElementById('bAutoDir').onclick = () => {
+    if (selIdx < 0) return;
+    pushUndo('Auto-orient heading');
+    autoOrientStop(selIdx);
+    saveWorkspace();
+    draw();
+    setStatus(`Fahrtrichtung abgeleitet für Stopp ${selIdx + 1}.`);
+  };
+
+  document.getElementById('bSnapOsmStop').onclick = () => {
+    const s = activeStops()[selIdx];
+    if (!s) return;
+    const [wx, wz] = llToXZ(s.lat, s.lon);
+    const nearest = findNearestOsmBusStop(wx, wz, 250);
+    if (!nearest) {
+      setStatus('Keine OSM-Haltestelle im Umkreis von 250 m. Du kannst weitere Kartendaten laden.');
+      return;
+    }
+    pushUndo('An OSM-Haltestelle ausrichten');
+    s.lat = +nearest.lat.toFixed(7);
+    s.lon = +nearest.lon.toFixed(7);
+    if (nearest.name && nearest.name !== 'OSM Bus Stop') {
+      s.stopDbName = nearest.name;
+    }
+    saveWorkspace();
+    syncUI();
+    draw();
+    setStatus(`Stopp ${selIdx + 1} ausgerichtet an "${nearest.name}".`);
+  };
+
+  document.getElementById('bSnapCarStand').onclick = () => {
+    const s = activeStops()[selIdx];
+    if (!s) return;
+    const [wx, wz] = llToXZ(s.lat, s.lon);
+    let nearest = null, bestD2 = Infinity;
+    for (const cs of WEIMAR_CARRIAGE_STANDS) {
+      const d2 = (cs.x - wx) * (cs.x - wx) + (cs.z - wz) * (cs.z - wz);
+      if (d2 < bestD2) { bestD2 = d2; nearest = cs; }
+    }
+    if (!nearest) return;
+    pushUndo('Am Kutschenstand ausrichten');
+    s.lat = +nearest.lat.toFixed(7);
+    s.lon = +nearest.lon.toFixed(7);
+    s.dirX = nearest.dirX;
+    s.dirZ = nearest.dirZ;
+    s.streetHint = nearest.streetHint;
+    saveWorkspace();
+    syncUI();
+    draw();
+    setStatus(`Stopp ${selIdx + 1} ausgerichtet am Kutschenstand "${nearest.locationName}" (${nearest.name}).`);
+  };
+
+  document.getElementById('bDelStop').onclick = () => {
+    const stops = activeStops();
+    if (selIdx < 0 || !stops[selIdx] || isCarriageStart(stops[selIdx])) return;
+    pushUndo('Stopp löschen');
+    const removed = stops.splice(selIdx, 1)[0];
+    if (stops.length === 1 && isCarriageStart(stops[0])) stops.length = 0;
+    selIdx = Math.min(selIdx, stops.length - 1);
+    saveWorkspace();
+    syncUI();
+    draw();
+    setStatus(`Stopp gelöscht "${removed.name}".`);
+  };
+
+  // Export & Import buttons
+  document.getElementById('bExport').onclick = () => {
+    const r = activeRoute();
+    const obj = buildSingleRouteExport(r);
+    const fname = slugifyId(r.routeName, 'weimar_route') + '_export.json';
+    downloadJson(obj, fname);
+    setStatus(`Exportiert: "${fname}" (${r.stops.length} Stopps).`);
+  };
+
+  document.getElementById('bCopy').onclick = async () => {
+    const r = activeRoute();
+    const txt = JSON.stringify(buildSingleRouteExport(r), null, 2);
+    try {
+      await navigator.clipboard.writeText(txt);
+      setStatus(`JSON für „${r.routeName}“ kopiert.`);
+    } catch (_) {
+      const field = document.createElement('textarea');
+      field.value = txt;
+      field.style.position = 'fixed';
+      field.style.left = '-9999px';
+      document.body.append(field);
+      field.select();
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch (_error) {}
+      field.remove();
+      byId('bCopy').focus();
+      setStatus(copied ? 'JSON kopiert.' : 'Kopieren ist gesperrt. Nutze Route exportieren.');
+    }
+  };
+
+  document.getElementById('bExportAll').onclick = () => {
+    const payload = {
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      routes: routes.map(buildSingleRouteExport)
+    };
+    downloadJson(payload, 'weimar_all_routes_bundle.json');
+    setStatus(`Gesichert: ${routes.length} Routen.`);
+  };
+
+  document.getElementById('fImp').onchange = (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try { importRoutePayload(JSON.parse(reader.result)); }
+      catch (err) { setStatus('Routenimport fehlgeschlagen: ' + err.message); }
+    };
+    reader.readAsText(f);
+    e.target.value = '';
+  };
+
+  document.getElementById('bResetPresets').onclick = () => {
+    pushUndo('Vorlagen zurücksetzen');
+    routes = makeDefaultRoutes();
+    activeRouteIdx = -1;
+    selIdx = -1;
+    saveWorkspace();
+    populateDbDropdowns();
+    syncUI();
+    fitRoute();
+    setStatus('Linie 2 zurückgesetzt. Die acht Kutschen haben leere Routen.');
+  };
+
+  // Keyboard shortcuts (Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z work everywhere outside text inputs)
+  window.addEventListener('keydown', (e) => {
+    const inField = e.target && (e.target.matches?.('input, select, textarea, [contenteditable=true]'));
+    if ((e.ctrlKey || e.metaKey) && !inField) {
+      const k = e.key.toLowerCase();
+      if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return; }
+      if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); return; }
+    }
+    if (inField) return;
+    if (e.key === 'Escape') setMode('select');
+    else if (e.key === '1') setMode('select');
+    else if (e.key === '2') setMode('add_stop');
+    else if (e.key === '3') elMAddWp.click();
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && e.target === canvas && selIdx >= 0) {
+      e.preventDefault();
+      document.getElementById('bDelStop').click();
+    }
+  });
+
+  // =========================================================================
+  // 17. BOOT
+  // =========================================================================
+  loadWorkspace();
+  rebuildStopDatabases();
+  selIdx = activeStops().length ? 0 : -1;
+  syncUI();
+  updateUndoButtons();
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+  fitRoute();
+  byId('cSnap').disabled = true;
+})();
+</script>
+</body>
+</html>
